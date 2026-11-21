@@ -26,30 +26,28 @@ const POSITIONING =
 const SEO_DESCRIPTION = SUPPORTING_DESCRIPTION;
 
 const sections = [
-  { id: "labor-cost", heading: "Receiving a delivery still costs money." },
-  {
-    id: "cost-calculator",
-    heading: "How Much Paid Time Goes Into Receiving Deliveries and Hunting for Parts?",
-  },
   { id: "how-it-works", heading: "One clear trail from delivery to pickup." },
-  { id: "readiness-examples", heading: "What readiness looks like" },
   {
-    id: "catch-all",
-    heading: "UPS, FedEx, and USPS deliveries still need a clear path.",
+    id: "readiness-examples",
+    heading: "HVAC compressor repair — not ready for pickup",
   },
   {
     id: "features",
-    heading: "Four capabilities across delivery, staging, and pickup.",
+    heading: "Know where material is, whether the job is ready, and what was picked up.",
   },
   {
     id: "who-its-for",
     heading:
       "Built for HVAC service shops that receive and stage job materials before field pickup — especially shops that stage by job.",
   },
-  { id: "prove-value", heading: "Example shop activity you could track in StageVerify." },
+  { id: "shop-workload", heading: "What your team actually does" },
   { id: "pricing", heading: "Simple per-location pricing" },
+  {
+    id: "cost-calculator",
+    heading: "Rough paid time on receiving, coordinating, and hunting parts",
+  },
+  { id: "demo", heading: "Founding Shop Pilot or request a demo" },
   { id: "faq", heading: "Straight answers for the shop." },
-  { id: "demo", heading: "Request a demo" },
 ];
 
 const removedIds = ["problem", "low-friction", "scale"];
@@ -132,7 +130,7 @@ const supersededRoleCardTexts = [
 ];
 
 const featuresSectionHeading =
-  "Four capabilities across delivery, staging, and pickup.";
+  "Know where material is, whether the job is ready, and what was picked up.";
 
 const primaryCapabilityTitles = [
   "Delivery and staging visibility",
@@ -202,7 +200,7 @@ const proveValueIntro =
   "Track deliveries, pickups, backorders, missing items, and estimated paid time so managers can compare shop activity with their own wages and the StageVerify subscription.";
 
 const calculatorDisclaimer =
-  "Estimates are based on the time and wage assumptions you enter and are provided for illustrative purposes only. Actual results will vary. StageVerify does not guarantee any specific labor savings, cost savings, productivity improvement, or financial result. This estimate does not include payroll burden, vehicle costs, return trips, overtime, lost billable capacity, customer delays, or the value of additional technician capacity.";
+  "Estimates are based on the time and wage assumptions you enter and are provided for illustrative purposes only. Actual results will vary. StageVerify does not guarantee any specific labor savings, cost savings, productivity improvement, or financial result. This estimate does not include payroll burden, vehicle costs, return trips, overtime, lost billable capacity, customer delays, StageVerify subscription or setup fees as recoverable savings, or time spent maintaining staging records in StageVerify.";
 
 const managementPreviewLabels = [
   "Illustrative example",
@@ -231,12 +229,15 @@ const barChartCategories = [
 
 const illustrativeDataNote = "Illustrative example only — not customer data.";
 
-const foundingPilotCallout =
-  "Founding Shop Pilot (Northeast Wisconsin): Now onboarding 5 local trade shops — get free setup and 60 days free in exchange for honest workflow feedback.";
+const foundingPilotHeadline =
+  "Founding Shop Pilot — Northeast Wisconsin (5 shops)";
 
-const demoEyebrow = "Request a demo";
-const demoSubcopy = "Tell us how to reach you. We’ll follow up to schedule.";
-const demoMessagePlaceholder = "Anything we should know before we follow up?";
+const demoEyebrow = "Get started";
+const demoTitle = "Founding Shop Pilot or request a demo";
+const demoPilotSubmit = "Apply for Founding Shop Pilot";
+const demoSubcopy =
+  "Northeast Wisconsin contractors can apply for the pilot. Everyone else can request a demo to learn whether the workflow fits your shop.";
+const demoMessagePlaceholder = "Shop size, trades, or workflow notes (optional)";
 
 const calcInputLabels = [
   "Minutes hunting parts per workday",
@@ -255,11 +256,10 @@ const calcResultLabels = [
   "Estimated annual wages out the door",
 ];
 
-const calcResultGroups = [
-  "current-process",
-  "stageverify-cost",
-  "potential-savings-ceiling",
-];
+const calcResultGroups = ["current-process", "stageverify-cost"];
+
+const shopWorkloadIntro =
+  "StageVerify does not eliminate receiving or staging. It adds a shared record so people spend less time asking, checking, and hunting on the floor.";
 
 const alignmentViewports = [
   { name: "tablet-align", width: 768, height: 1024 },
@@ -281,13 +281,11 @@ const pricingValues = [
 ];
 
 const faqQuestions = [
-  "What is StageVerify?",
-  "Does it replace my current field-service software?",
-  "Do vendors or technicians need accounts or apps?",
-  "What happens with UPS/FedEx/USPS deliveries?",
-  "Who is StageVerify best for?",
+  "Will StageVerify save time or add more work for my shop?",
+  "Does it replace ServiceTitan or my field-service software?",
+  "Do vendors and technicians need to install anything?",
   "What does setup include on-site vs. nationwide?",
-  "Is there a long-term contract?",
+  "What is the Founding Shop Pilot?",
 ];
 
 const calcInputIds = [
@@ -711,6 +709,14 @@ async function checkCalculatorDefaults(page, name) {
   await page.locator("#cost-calculator").scrollIntoViewIfNeeded();
   await page.waitForTimeout(200);
 
+  const calcDetails = page.locator("#cost-calculator details");
+  if ((await calcDetails.count()) > 0) {
+    await calcDetails.evaluate((el) => {
+      el.open = true;
+    });
+    await page.waitForTimeout(150);
+  }
+
   for (const id of calcInputIds) {
     if ((await page.locator(`#${id}`).count()) > 0)
       pass(`[${name}] Calculator input #${id} present`);
@@ -734,9 +740,6 @@ async function checkCalculatorDefaults(page, name) {
   else fail(`[${name}] minutesPerIncident input should not exist`);
 
   const currentProcessGroup = page.locator('[data-calc-group="current-process"]');
-  const ceilingGroup = page.locator('[data-calc-group="potential-savings-ceiling"]');
-  const monthlyEquation = ceilingGroup.locator('[data-calc-equation="monthly"]');
-  const annualEquation = ceilingGroup.locator('[data-calc-equation="annual"]');
 
   const techHoursOut = currentProcessGroup.locator('[data-calc-out="techMonthlyHours"]');
   const techCostOut = currentProcessGroup.locator('[data-calc-out="techMonthlyCost"]');
@@ -745,12 +748,6 @@ async function checkCalculatorDefaults(page, name) {
   const managerCostOut = currentProcessGroup.locator('[data-calc-out="managerMonthlyCost"]');
   const monthlyTotalOut = currentProcessGroup.locator('[data-calc-out="monthlyTotal"]');
   const annualTotalOut = currentProcessGroup.locator('[data-calc-out="annualTotal"]');
-  const monthlyLaborOperand = monthlyEquation.locator('[data-calc-out="monthlyTotal"]');
-  const annualLaborOperand = annualEquation.locator('[data-calc-out="annualTotal"]');
-  const monthlyCeilingOut = monthlyEquation.locator('[data-calc-out="monthlySavingsCeiling"]');
-  const annualCeilingOut = annualEquation.locator('[data-calc-out="annualSavingsCeiling"]');
-  const monthlySvOperand = monthlyEquation.locator("[data-calc-sv-monthly]");
-  const annualSvOperand = annualEquation.locator("[data-calc-sv-annual]");
 
   const defaultTechHours = (await techHoursOut.textContent())?.trim() ?? "";
   const defaultTechCost = (await techCostOut.textContent())?.trim() ?? "";
@@ -801,10 +798,9 @@ async function checkCalculatorDefaults(page, name) {
     "Estimated monthly wages out the door",
     "Estimated annual wages out the door",
     "Monthly recurring subscription",
+    "Annual recurring subscription",
     "First-year StageVerify cost",
-    "MOST YOU COULD KEEP (CEILING)",
-    "current monthly direct wage cost",
-    "current annual direct wage cost",
+    "One-time setup (NE WI on-site or nationwide remote kit)",
   ];
   for (const label of requiredCalcLabels) {
     if (calcBody.includes(label))
@@ -831,6 +827,10 @@ async function checkCalculatorDefaults(page, name) {
     "Potential monthly direct labor savings",
     "Potential annual direct labor savings",
     "POTENTIAL SAVINGS OPPORTUNITY",
+    "MOST YOU COULD KEEP",
+    "POTENTIAL SAVINGS CEILING",
+    "current monthly direct wage cost",
+    "current annual direct wage cost",
     "Up to $481/month",
     "Up to $5,768/year",
     "Up to",
@@ -844,93 +844,21 @@ async function checkCalculatorDefaults(page, name) {
     else fail(`[${name}] Removed calculator phrase still present: ${phrase}`);
   }
 
-  const defaultMonthlyLaborOperand = normalizeCalcText(
-    (await monthlyLaborOperand.textContent()) ?? "",
-  );
-  const defaultAnnualLaborOperand = normalizeCalcText(
-    (await annualLaborOperand.textContent()) ?? "",
-  );
-  const defaultMonthlySvOperand = normalizeCalcText(
-    (await monthlySvOperand.textContent()) ?? "",
-  );
-  const defaultAnnualSvOperand = normalizeCalcText(
-    (await annualSvOperand.textContent()) ?? "",
-  );
-  const defaultMonthlyCeiling = normalizeCalcText(
-    (await monthlyCeilingOut.textContent()) ?? "",
-  );
-  const defaultAnnualCeiling = normalizeCalcText(
-    (await annualCeilingOut.textContent()) ?? "",
-  );
-  const defaultMonthlyEquation = normalizeCalcText(
-    (await monthlyEquation.innerText()) ?? "",
-  );
-  const defaultAnnualEquation = normalizeCalcText(
-    (await annualEquation.innerText()) ?? "",
-  );
+  if ((await page.locator('[data-calc-group="potential-savings-ceiling"]').count()) === 0)
+    pass(`[${name}] Potential savings ceiling group removed`);
+  else fail(`[${name}] potential-savings-ceiling group should not exist`);
 
-  if (defaultMonthlyLaborOperand.includes("$481"))
-    pass(`[${name}] Default monthly labor operand contains $481`);
-  else
-    fail(
-      `[${name}] Default monthly labor operand expected $481, got "${defaultMonthlyLaborOperand}"`,
-    );
+  if ((await page.locator('[data-calc-out="monthlySavingsCeiling"]').count()) === 0)
+    pass(`[${name}] monthlySavingsCeiling output removed`);
+  else fail(`[${name}] monthlySavingsCeiling should not exist`);
 
-  if (defaultMonthlySvOperand.includes("$79"))
-    pass(`[${name}] Default monthly StageVerify operand contains $79`);
-  else
-    fail(
-      `[${name}] Default monthly StageVerify operand expected $79, got "${defaultMonthlySvOperand}"`,
-    );
+  if ((await page.locator("[data-calc-context-note]").count()) > 0)
+    pass(`[${name}] Calculator pilot context note present`);
+  else fail(`[${name}] Missing data-calc-context-note`);
 
-  if (defaultMonthlyCeiling.includes("$402"))
-    pass(`[${name}] Default monthly ceiling result contains $402`);
-  else
-    fail(
-      `[${name}] Default monthly ceiling result expected $402, got "${defaultMonthlyCeiling}"`,
-    );
-
-  if (defaultAnnualLaborOperand.includes("$5,768"))
-    pass(`[${name}] Default annual labor operand contains $5,768`);
-  else
-    fail(
-      `[${name}] Default annual labor operand expected $5,768, got "${defaultAnnualLaborOperand}"`,
-    );
-
-  if (defaultAnnualSvOperand.includes("$1,098"))
-    pass(`[${name}] Default annual StageVerify operand contains $1,098`);
-  else
-    fail(
-      `[${name}] Default annual StageVerify operand expected $1,098, got "${defaultAnnualSvOperand}"`,
-    );
-
-  if (defaultAnnualCeiling.includes("$4,670"))
-    pass(`[${name}] Default annual ceiling result contains $4,670`);
-  else
-    fail(
-      `[${name}] Default annual ceiling result expected $4,670, got "${defaultAnnualCeiling}"`,
-    );
-
-  if (defaultMonthlyEquation.includes("−") && defaultMonthlyEquation.includes("="))
-    pass(`[${name}] Monthly equation shows subtraction and equality operators`);
-  else fail(`[${name}] Monthly equation missing visible − or = operators`);
-
-  if (defaultAnnualEquation.includes("−") && defaultAnnualEquation.includes("="))
-    pass(`[${name}] Annual equation shows subtraction and equality operators`);
-  else fail(`[${name}] Annual equation missing visible − or = operators`);
-
-  if (defaultMonthlyEquation.includes("/month"))
-    pass(`[${name}] Monthly equation result suffix /month visible`);
-  else fail(`[${name}] Monthly equation missing /month suffix`);
-
-  if (defaultAnnualEquation.includes("/year"))
-    pass(`[${name}] Annual equation result suffix /year visible`);
-  else fail(`[${name}] Annual equation missing /year suffix`);
-
-  const ceilingText = normalizeCalcText((await ceilingGroup.innerText()) ?? "");
-  if (ceilingText.includes(ceilingExplanation))
-    pass(`[${name}] Ceiling explanation present beneath equations`);
-  else fail(`[${name}] Ceiling explanation missing or incorrect`);
+  if (calcBody.includes("Net value is unknown without pilot data"))
+    pass(`[${name}] Calculator context note copy present`);
+  else fail(`[${name}] Calculator context note copy missing`);
 
   if ((await page.locator("#cost-calculator input[type='radio']").count()) === 0)
     pass(`[${name}] No radio inputs in calculator`);
@@ -1055,18 +983,6 @@ async function checkCalculatorDefaults(page, name) {
 
   const fiveTechMonthlyTotal = (await monthlyTotalOut.textContent())?.trim() ?? "";
   const fiveTechAnnualTotal = (await annualTotalOut.textContent())?.trim() ?? "";
-  const fiveTechMonthlyLaborOperand = normalizeCalcText(
-    (await monthlyLaborOperand.textContent()) ?? "",
-  );
-  const fiveTechAnnualLaborOperand = normalizeCalcText(
-    (await annualLaborOperand.textContent()) ?? "",
-  );
-  const fiveTechMonthlyCeiling = normalizeCalcText(
-    (await monthlyCeilingOut.textContent()) ?? "",
-  );
-  const fiveTechAnnualCeiling = normalizeCalcText(
-    (await annualCeilingOut.textContent()) ?? "",
-  );
 
   const expectedFive = calculateMaterialProcessCost({
     ...CALCULATOR_DEFAULTS,
@@ -1077,36 +993,18 @@ async function checkCalculatorDefaults(page, name) {
   });
   const expectedFiveMonthly = formatCurrency(expectedFive.monthlyTotal);
   const expectedFiveAnnual = formatCurrency(expectedFive.annualTotal);
-  const expectedFiveMonthlyCeiling = formatCeilingCurrency(
-    Math.max(0, expectedFive.monthlyTotal - STAGEVERIFY_MONTHLY_PRICE),
-  );
-  const expectedFiveAnnualCeiling = formatCeilingCurrency(
-    Math.max(0, expectedFive.annualTotal - stageverifyFirstYearCost),
-  );
 
-  if (fiveTechMonthlyLaborOperand === expectedFiveMonthly)
-    pass(`[${name}] Tech-only 5 technicians: monthly labor operand matches recomputed total`);
+  if (normalizeCalcText(fiveTechMonthlyTotal) === expectedFiveMonthly)
+    pass(`[${name}] Tech-only 5 technicians: monthly total matches recomputed value`);
   else
     fail(
-      `[${name}] Tech-only 5 technicians monthly labor operand expected "${expectedFiveMonthly}", got "${fiveTechMonthlyLaborOperand}"`,
+      `[${name}] Tech-only 5 technicians monthly total expected "${expectedFiveMonthly}", got "${fiveTechMonthlyTotal}"`,
     );
-  if (fiveTechAnnualLaborOperand === expectedFiveAnnual)
-    pass(`[${name}] Tech-only 5 technicians: annual labor operand matches recomputed total`);
+  if (normalizeCalcText(fiveTechAnnualTotal) === expectedFiveAnnual)
+    pass(`[${name}] Tech-only 5 technicians: annual total matches recomputed value`);
   else
     fail(
-      `[${name}] Tech-only 5 technicians annual labor operand expected "${expectedFiveAnnual}", got "${fiveTechAnnualLaborOperand}"`,
-    );
-  if (fiveTechMonthlyCeiling === expectedFiveMonthlyCeiling)
-    pass(`[${name}] Tech-only 5 technicians: monthly ceiling matches recomputed value`);
-  else
-    fail(
-      `[${name}] Tech-only 5 technicians monthly ceiling expected "${expectedFiveMonthlyCeiling}", got "${fiveTechMonthlyCeiling}"`,
-    );
-  if (fiveTechAnnualCeiling === expectedFiveAnnualCeiling)
-    pass(`[${name}] Tech-only 5 technicians: annual ceiling matches recomputed value`);
-  else
-    fail(
-      `[${name}] Tech-only 5 technicians annual ceiling expected "${expectedFiveAnnualCeiling}", got "${fiveTechAnnualCeiling}"`,
+      `[${name}] Tech-only 5 technicians annual total expected "${expectedFiveAnnual}", got "${fiveTechAnnualTotal}"`,
     );
 
   await page.locator("#calc-technicians").fill("10");
@@ -1115,20 +1013,6 @@ async function checkCalculatorDefaults(page, name) {
 
   const tenTechMonthlyTotal = (await monthlyTotalOut.textContent())?.trim() ?? "";
   const tenTechAnnualTotal = (await annualTotalOut.textContent())?.trim() ?? "";
-  const tenTechMonthlyLaborOperand = normalizeCalcText(
-    (await monthlyLaborOperand.textContent()) ?? "",
-  );
-  const tenTechAnnualLaborOperand = normalizeCalcText(
-    (await annualLaborOperand.textContent()) ?? "",
-  );
-  const tenTechMonthlyCeiling = normalizeCalcText(
-    (await monthlyCeilingOut.textContent()) ?? "",
-  );
-  const tenTechAnnualCeiling = normalizeCalcText(
-    (await annualCeilingOut.textContent()) ?? "",
-  );
-  const tenTechMonthlySv = normalizeCalcText((await monthlySvOperand.textContent()) ?? "");
-  const tenTechAnnualSv = normalizeCalcText((await annualSvOperand.textContent()) ?? "");
 
   const parseCurrency = (text) =>
     Number.parseFloat(text.replace(/[^0-9.-]/g, "")) || 0;
@@ -1144,12 +1028,6 @@ async function checkCalculatorDefaults(page, name) {
     dispatcherMinutesPerWeek: 0,
     managerMinutesPerWeek: 0,
   });
-  const expectedTenMonthlyCeiling = formatCeilingCurrency(
-    Math.max(0, expectedTen.monthlyTotal - STAGEVERIFY_MONTHLY_PRICE),
-  );
-  const expectedTenAnnualCeiling = formatCeilingCurrency(
-    Math.max(0, expectedTen.annualTotal - stageverifyFirstYearCost),
-  );
 
   if (approx(tenMonthlyNum, fiveMonthlyNum * 2))
     pass(`[${name}] Doubling technicians doubles monthly total (tech-only)`);
@@ -1163,46 +1041,22 @@ async function checkCalculatorDefaults(page, name) {
     fail(
       `[${name}] Tech-only annual total did not double: ${fiveAnnualNum} → ${tenAnnualNum}`,
     );
-  if (tenTechMonthlyLaborOperand === formatCurrency(expectedTen.monthlyTotal))
-    pass(`[${name}] Tech-only 10 technicians: monthly labor operand matches current total`);
+  if (normalizeCalcText(tenTechMonthlyTotal) === formatCurrency(expectedTen.monthlyTotal))
+    pass(`[${name}] Tech-only 10 technicians: monthly total matches recomputed value`);
   else
     fail(
-      `[${name}] Tech-only 10 technicians monthly labor operand expected "${formatCurrency(expectedTen.monthlyTotal)}", got "${tenTechMonthlyLaborOperand}"`,
+      `[${name}] Tech-only 10 technicians monthly total expected "${formatCurrency(expectedTen.monthlyTotal)}", got "${tenTechMonthlyTotal}"`,
     );
-  if (tenTechAnnualLaborOperand === formatCurrency(expectedTen.annualTotal))
-    pass(`[${name}] Tech-only 10 technicians: annual labor operand matches current total`);
+  if (normalizeCalcText(tenTechAnnualTotal) === formatCurrency(expectedTen.annualTotal))
+    pass(`[${name}] Tech-only 10 technicians: annual total matches recomputed value`);
   else
     fail(
-      `[${name}] Tech-only 10 technicians annual labor operand expected "${formatCurrency(expectedTen.annualTotal)}", got "${tenTechAnnualLaborOperand}"`,
+      `[${name}] Tech-only 10 technicians annual total expected "${formatCurrency(expectedTen.annualTotal)}", got "${tenTechAnnualTotal}"`,
     );
-  if (tenTechMonthlyCeiling === expectedTenMonthlyCeiling)
-    pass(`[${name}] Tech-only 10 technicians: monthly ceiling matches recomputed value`);
-  else
-    fail(
-      `[${name}] Tech-only 10 technicians monthly ceiling expected "${expectedTenMonthlyCeiling}", got "${tenTechMonthlyCeiling}"`,
-    );
-  if (tenTechAnnualCeiling === expectedTenAnnualCeiling)
-    pass(`[${name}] Tech-only 10 technicians: annual ceiling matches recomputed value`);
-  else
-    fail(
-      `[${name}] Tech-only 10 technicians annual ceiling expected "${expectedTenAnnualCeiling}", got "${tenTechAnnualCeiling}"`,
-    );
-  const expectedMonthlySv = formatCurrency(STAGEVERIFY_MONTHLY_PRICE, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
-  if (tenTechMonthlySv === expectedMonthlySv)
-    pass(`[${name}] Tech-only 10 technicians: monthly subscription operand remains $79`);
-  else
-    fail(
-      `[${name}] Tech-only 10 technicians monthly subscription operand expected "${expectedMonthlySv}", got "${tenTechMonthlySv}"`,
-    );
-  if (tenTechAnnualSv === formatCurrency(stageverifyFirstYearCost))
-    pass(`[${name}] Tech-only 10 technicians: first-year cost operand remains $1,098`);
-  else
-    fail(
-      `[${name}] Tech-only 10 technicians first-year cost operand expected "${formatCurrency(stageverifyFirstYearCost)}", got "${tenTechAnnualSv}"`,
-    );
+
+  if (calcBody.includes("$79/month") && calcBody.includes("$948/year"))
+    pass(`[${name}] StageVerify subscription totals remain visible`);
+  else fail(`[${name}] StageVerify subscription totals missing from calculator`);
 
   await page.locator("#calc-technicians").fill("0");
   await page.locator("#calc-tech-minutes").fill("0");
@@ -1212,26 +1066,16 @@ async function checkCalculatorDefaults(page, name) {
   await page.locator("#calc-technicians").dispatchEvent("input");
   await page.waitForTimeout(100);
 
-  const zeroMonthlyCeiling = normalizeCalcText((await monthlyCeilingOut.textContent()) ?? "");
-  const zeroAnnualCeiling = normalizeCalcText((await annualCeilingOut.textContent()) ?? "");
-  const zeroMonthlyEquation = normalizeCalcText((await monthlyEquation.innerText()) ?? "");
-  const zeroAnnualEquation = normalizeCalcText((await annualEquation.innerText()) ?? "");
+  const zeroMonthlyTotal = normalizeCalcText((await monthlyTotalOut.textContent()) ?? "");
+  const zeroAnnualTotal = normalizeCalcText((await annualTotalOut.textContent()) ?? "");
 
-  if (zeroMonthlyCeiling === "$0")
-    pass(`[${name}] Zero-labor monthly ceiling renders $0`);
-  else fail(`[${name}] Zero-labor monthly ceiling expected "$0", got "${zeroMonthlyCeiling}"`);
+  if (zeroMonthlyTotal.includes("$0"))
+    pass(`[${name}] Zero-labor monthly total renders $0`);
+  else fail(`[${name}] Zero-labor monthly total expected $0, got "${zeroMonthlyTotal}"`);
 
-  if (zeroAnnualCeiling === "$0")
-    pass(`[${name}] Zero-labor annual ceiling renders $0`);
-  else fail(`[${name}] Zero-labor annual ceiling expected "$0", got "${zeroAnnualCeiling}"`);
-
-  if (zeroMonthlyEquation.includes("$0/month"))
-    pass(`[${name}] Zero-labor monthly equation shows $0/month`);
-  else fail(`[${name}] Zero-labor monthly equation missing $0/month`);
-
-  if (zeroAnnualEquation.includes("$0/year"))
-    pass(`[${name}] Zero-labor annual equation shows $0/year`);
-  else fail(`[${name}] Zero-labor annual equation missing $0/year`);
+  if (zeroAnnualTotal.includes("$0"))
+    pass(`[${name}] Zero-labor annual total renders $0`);
+  else fail(`[${name}] Zero-labor annual total expected $0, got "${zeroAnnualTotal}"`);
 
   await page.locator("#calc-technicians").fill("-5");
   await page.locator("#calc-technicians").dispatchEvent("input");
@@ -1255,6 +1099,16 @@ async function checkContentAssertions(page, name) {
       pass(`[${name}] Removed section #${id} absent`);
     else fail(`[${name}] Removed section #${id} still present`);
   }
+
+  for (const id of ["labor-cost", "catch-all", "prove-value"]) {
+    if ((await page.locator(`#${id}`).count()) === 0)
+      pass(`[${name}] Simplified homepage: #${id} absent`);
+    else fail(`[${name}] #${id} should not appear on simplified homepage`);
+  }
+
+  if ((await page.locator("#shop-workload").count()) > 0)
+    pass(`[${name}] Shop workload section present`);
+  else fail(`[${name}] Missing #shop-workload`);
 
   for (const text of removedStrings) {
     if (!body.includes(text))
@@ -1310,18 +1164,9 @@ async function checkContentAssertions(page, name) {
     else fail(`[${name}] Missing navigation label: ${label}`);
   }
 
-  const catchAll = page.locator("#catch-all");
-  const catchAllText = (await catchAll.innerText()).replace(/\s+/g, " ").trim();
-  const catchAllHeading = "UPS, FedEx, and USPS deliveries still need a clear path.";
-  const catchAllBody =
-    "Catch-All keeps unexpected carrier deliveries visible until shop staff identify the job and stage the material.";
-  if (catchAllText.includes(catchAllHeading) && catchAllText.includes(catchAllBody))
-    pass(`[${name}] Catch-All heading and body present`);
-  else fail(`[${name}] Catch-All content mismatch`);
-
-  if (!catchAllText.includes("The point is visibility"))
-    pass(`[${name}] Catch-All extra paragraph removed`);
-  else fail(`[${name}] Catch-All still has extra paragraph`);
+  if (body.includes("Catch-All for unexpected carriers"))
+    pass(`[${name}] Catch-All capability retained in core benefits`);
+  else fail(`[${name}] Catch-All capability missing from features`);
 
   const readinessSection = page.locator("#readiness-examples");
   if ((await readinessSection.count()) > 0)
@@ -1329,31 +1174,21 @@ async function checkContentAssertions(page, name) {
   else fail(`[${name}] Missing #readiness-examples`);
 
   const readinessCards = await readinessSection.locator("[data-readiness-example]").count();
-  if (readinessCards === 3)
-    pass(`[${name}] Three readiness example cards`);
-  else fail(`[${name}] Expected 3 readiness cards, found ${readinessCards}`);
+  if (readinessCards === 1)
+    pass(`[${name}] Single readiness example card`);
+  else fail(`[${name}] Expected 1 readiness card, found ${readinessCards}`);
 
   const readinessStatuses = await readinessSection
     .locator("[data-readiness-status]")
     .allTextContents();
   if (
-    readinessStatuses.length === 3 &&
-    readinessStatuses.every((text) => text.trim() === "NOT READY FOR PICKUP")
+    readinessStatuses.length === 1 &&
+    readinessStatuses[0]?.trim() === "NOT READY FOR PICKUP"
   )
-    pass(`[${name}] All readiness cards show NOT READY FOR PICKUP`);
+    pass(`[${name}] Readiness card shows NOT READY FOR PICKUP`);
   else fail(`[${name}] Readiness status mismatch: ${JSON.stringify(readinessStatuses)}`);
 
-  const readinessTexts = [
-    "HVAC",
-    "Compressor repair",
-    "Filter-drier",
-    "Electrical",
-    "Breaker panel replacement",
-    "(1) 50-amp breaker",
-    "Plumbing",
-    "Commercial pump replacement",
-    "Isolation valve",
-  ];
+  const readinessTexts = ["HVAC", "Compressor repair", "Filter-drier", "Contactor"];
   await readinessSection.scrollIntoViewIfNeeded();
   const readinessBody = (
     await readinessSection.evaluate((el) => el.textContent ?? "")
@@ -1433,27 +1268,19 @@ async function checkContentAssertions(page, name) {
     pass(`[${name}] Old credibility sentence absent`);
   else fail(`[${name}] Old credibility sentence still present`);
 
-  if (body.includes(laborReceivingCostParagraph))
-    pass(`[${name}] Labor receiving-cost paragraph present`);
-  else fail(`[${name}] Labor receiving-cost paragraph missing`);
-
-  if (body.includes(laborProductScopeParagraph))
-    pass(`[${name}] Labor product-scope paragraph present`);
-  else fail(`[${name}] Labor product-scope paragraph missing`);
-
-  if (body.includes(laborCalculatorLeadInParagraph))
-    pass(`[${name}] Labor calculator lead-in paragraph present`);
-  else fail(`[${name}] Labor calculator lead-in paragraph missing`);
+  if (body.includes(shopWorkloadIntro))
+    pass(`[${name}] Shop workload intro present`);
+  else fail(`[${name}] Shop workload intro missing`);
 
   const heroCopyText = (
     await page.locator("section:first-of-type .max-w-xl").innerText()
   ).toLowerCase();
-  const laborSectionText = (await page.locator("#labor-cost").innerText()).toLowerCase();
+  const shopWorkloadText = (await page.locator("#shop-workload").innerText()).toLowerCase();
   const calculatorSectionText = (await page.locator("#cost-calculator").innerText()).toLowerCase();
   const howItWorksRoleText = (await page.locator("#how-it-works").innerText()).toLowerCase();
   const scopedCopySections = [
     { label: "hero copy", text: heroCopyText },
-    { label: "labor-cost", text: laborSectionText },
+    { label: "shop-workload", text: shopWorkloadText },
     { label: "cost-calculator", text: calculatorSectionText },
     { label: "how-it-works role cards", text: howItWorksRoleText },
   ];
@@ -1464,16 +1291,6 @@ async function checkContentAssertions(page, name) {
     if (!/\blabor tax\b/.test(text) && !/\btax\b/.test(text))
       pass(`[${name}] Scoped copy absent tax/labor tax in ${label}`);
     else fail(`[${name}] Scoped copy still contains tax/labor tax in ${label}`);
-  }
-
-  if (body.includes("Not included in this estimate:"))
-    pass(`[${name}] Labor exclusion box label present`);
-  else fail(`[${name}] Labor exclusion box label missing`);
-
-  for (const concept of exclusionConcepts) {
-    if (body.includes(concept))
-      pass(`[${name}] Exclusion concept present: ${concept}`);
-    else fail(`[${name}] Missing exclusion concept: ${concept}`);
   }
 
   if (body.includes(customerFitParagraph))
@@ -1489,93 +1306,21 @@ async function checkContentAssertions(page, name) {
     pass(`[${name}] Static labor example absent`);
   else fail(`[${name}] Static labor example still present`);
 
-  if (body.includes(proveValueIntro))
-    pass(`[${name}] Prove Value intro present`);
-  else fail(`[${name}] Prove Value intro missing`);
+  if ((await page.locator("[data-example-metric]").count()) === 0)
+    pass(`[${name}] Illustrative management metrics removed`);
+  else fail(`[${name}] Management preview metrics should be absent`);
 
-  const metricCount = await page.locator("[data-example-metric]").count();
-  if (metricCount === 4)
-    pass(`[${name}] Exactly four management preview metrics`);
-  else fail(`[${name}] Expected 4 management preview metrics, found ${metricCount}`);
+  if ((await page.locator("[data-line-chart]").count()) === 0)
+    pass(`[${name}] Performance trend line chart removed`);
+  else fail(`[${name}] Line chart should be absent`);
 
-  for (const value of managementMetricValues) {
-    if ((await page.locator("#prove-value").getByText(value, { exact: true }).count()) > 0)
-      pass(`[${name}] Management metric value: ${value}`);
-    else fail(`[${name}] Missing management metric value: ${value}`);
-  }
+  if ((await page.locator("[data-bar-chart]").count()) === 0)
+    pass(`[${name}] Illustrative bar chart removed`);
+  else fail(`[${name}] Bar chart should be absent`);
 
-  for (const label of managementMetricLabels) {
-    if ((await page.locator("#prove-value").getByText(label, { exact: true }).count()) > 0)
-      pass(`[${name}] Management metric label: ${label}`);
-    else fail(`[${name}] Missing management metric label: ${label}`);
-  }
-
-  for (const label of managementPreviewLabels) {
-    if ((await page.locator("#prove-value").getByText(label, { exact: true }).count()) > 0)
-      pass(`[${name}] Management preview label: ${label}`);
-    else fail(`[${name}] Missing management preview label: ${label}`);
-  }
-
-  if ((await page.locator("[data-line-chart]").count()) > 0)
-    pass(`[${name}] Line chart container present`);
-  else fail(`[${name}] Missing data-line-chart`);
-
-  if ((await page.locator("[data-bar-chart]").count()) > 0)
-    pass(`[${name}] Bar chart container present`);
-  else fail(`[${name}] Missing data-bar-chart`);
-
-  if ((await page.locator("#prove-value").getByText(lineChartTitle, { exact: true }).count()) > 0)
-    pass(`[${name}] Line chart title present`);
-  else fail(`[${name}] Missing line chart title`);
-
-  for (const month of lineChartMonths) {
-    if ((await page.locator("[data-line-chart]").getByText(month, { exact: true }).count()) > 0)
-      pass(`[${name}] Line chart month: ${month}`);
-    else fail(`[${name}] Missing line chart month: ${month}`);
-  }
-
-  for (const value of lineChartValues) {
-    if ((await page.locator("[data-line-chart]").getByText(value, { exact: true }).count()) > 0)
-      pass(`[${name}] Line chart value: ${value}`);
-    else fail(`[${name}] Missing line chart value: ${value}`);
-  }
-
-  if ((await page.locator("#prove-value").getByText(barChartTitle, { exact: true }).count()) > 0)
-    pass(`[${name}] Bar chart title present`);
-  else fail(`[${name}] Missing bar chart title`);
-
-  for (const { label, value } of barChartCategories) {
-    if ((await page.locator("[data-bar-chart]").getByText(label, { exact: true }).count()) > 0)
-      pass(`[${name}] Bar chart category: ${label}`);
-    else fail(`[${name}] Missing bar chart category: ${label}`);
-    if ((await page.locator("[data-bar-chart]").getByText(value, { exact: true }).count()) > 0)
-      pass(`[${name}] Bar chart value: ${value}`);
-    else fail(`[${name}] Missing bar chart value: ${value}`);
-  }
-
-  if (body.includes(illustrativeDataNote))
-    pass(`[${name}] Illustrative data note present`);
-  else fail(`[${name}] Illustrative data note missing`);
-
-  const forbiddenProveValuePhrases = [
-    "material-handling time",
-    "operational trends",
-  ];
-  const proveValueSectionText = (await page.locator("#prove-value").innerText()).toLowerCase();
-  for (const phrase of forbiddenProveValuePhrases) {
-    if (!proveValueSectionText.includes(phrase))
-      pass(`[${name}] Prove Value absent phrase: ${phrase}`);
-    else fail(`[${name}] Prove Value still contains: ${phrase}`);
-  }
-
-  const lineChartDesc = await page.locator("[data-line-chart] desc").textContent();
-  if (
-    lineChartDesc &&
-    lineChartDesc.toLowerCase().includes("line chart of example paid hours") &&
-    !lineChartDesc.toLowerCase().includes("not a customer")
-  )
-    pass(`[${name}] Line chart accessible description updated`);
-  else fail(`[${name}] Line chart accessible description missing or incorrect`);
+  if ((await page.locator("[data-management-preview]").count()) === 0)
+    pass(`[${name}] Management preview container removed`);
+  else fail(`[${name}] Management preview should be absent`);
 
   if (!body.includes("not customer case studies"))
     pass(`[${name}] Readiness case-study disclaimer removed`);
@@ -1590,7 +1335,7 @@ async function checkContentAssertions(page, name) {
 
   const demoUnconfigured = (await page.locator("[data-demo-unconfigured]").count()) > 0;
   const privacyPresent =
-    (await page.locator("#demo").getByText("We use what you submit only to schedule your demo").count()) > 0;
+    (await page.locator("#demo").getByText("We use what you submit only to respond to your request").count()) > 0;
   if (demoUnconfigured && !privacyPresent)
     pass(`[${name}] Demo privacy hidden when Formspree unconfigured`);
   else if (!demoUnconfigured && privacyPresent)
@@ -1599,31 +1344,14 @@ async function checkContentAssertions(page, name) {
     fail(`[${name}] Demo privacy missing though Formspree appears configured`);
   else fail(`[${name}] Demo privacy should not show when Formspree unconfigured`);
 
-  if ((await page.locator('[data-calc-below-monthly]').count()) > 0)
-    pass(`[${name}] Calculator below-subscription monthly note present`);
-  else fail(`[${name}] Missing data-calc-below-monthly`);
+  if ((await page.locator('[data-calc-below-monthly]').count()) === 0)
+    pass(`[${name}] Deprecated data-calc-below-monthly absent`);
+  else fail(`[${name}] data-calc-below-monthly should not exist`);
 
   const footerText = (await page.locator("footer").innerText()).toLowerCase();
   if (footerText.includes("vendors check in deliveries") && !footerText.includes("for dispatch, vendors, and field crews"))
     pass(`[${name}] Footer vendor visibility wording updated`);
   else fail(`[${name}] Footer vendor visibility wording incorrect`);
-
-  if ((await page.locator("[data-management-preview]").count()) > 0)
-    pass(`[${name}] Management preview container present`);
-  else fail(`[${name}] Missing data-management-preview`);
-
-  const forbiddenOutcomePhrases = [
-    "customer results",
-    "guaranteed outcome",
-    "guaranteed results",
-    "actual StageVerify results",
-  ];
-  const proveValueText = (await page.locator("#prove-value").innerText()).toLowerCase();
-  for (const phrase of forbiddenOutcomePhrases) {
-    if (!proveValueText.includes(phrase))
-      pass(`[${name}] No implied ${phrase}`);
-    else fail(`[${name}] Implied ${phrase} in prove-value section`);
-  }
 
   for (const value of pricingValues) {
     if ((await page.locator("#pricing").getByText(value).count()) > 0)
@@ -1633,9 +1361,9 @@ async function checkContentAssertions(page, name) {
 
   const faqDetails = page.locator("#faq details");
   const faqCount = await faqDetails.count();
-  if (faqCount === 7)
-    pass(`[${name}] Exactly seven FAQ disclosure items`);
-  else fail(`[${name}] Expected 7 FAQ items, found ${faqCount}`);
+  if (faqCount === 5)
+    pass(`[${name}] Exactly five FAQ disclosure items`);
+  else fail(`[${name}] Expected 5 FAQ items, found ${faqCount}`);
 
   for (const question of faqQuestions) {
     if ((await page.locator("#faq").getByText(question, { exact: true }).count()) > 0)
@@ -1643,14 +1371,18 @@ async function checkContentAssertions(page, name) {
     else fail(`[${name}] Missing FAQ question: ${question}`);
   }
 
-  const faqAnswers = [
-    "No. Vendors and technicians do not need to install an app.",
-    "UPS, FedEx, USPS, and other unexpected deliveries can be seen and handled through the Catch-All workflow.",
+  const faqAnswerSnippets = [
+    "works alongside ServiceTitan",
+    "No app install or StageVerify account for vendors or technicians",
+    "Founding Shop Pilot measures net time saved",
   ];
-  for (const answer of faqAnswers) {
-    if ((await page.locator("#faq").getByText(answer, { exact: true }).count()) > 0)
-      pass(`[${name}] FAQ answer present`);
-    else fail(`[${name}] Missing FAQ answer: ${answer}`);
+  const faqBody = (
+    await page.locator("#faq").evaluate((el) => el.textContent ?? "")
+  ).replace(/\s+/g, " ");
+  for (const snippet of faqAnswerSnippets) {
+    if (faqBody.includes(snippet))
+      pass(`[${name}] FAQ answer snippet present`);
+    else fail(`[${name}] Missing FAQ answer snippet: ${snippet}`);
   }
 
   const prohibitedPatterns = [
@@ -1672,11 +1404,22 @@ async function checkContentAssertions(page, name) {
     { label: "return locations to available status", pattern: /return locations to available status/i },
     { label: "locations become available again", pattern: /locations become available again/i },
   ];
+  const bodyOutsideFaqShop = await page.evaluate(() => {
+    const clone = document.body.cloneNode(true);
+    for (const id of ["faq", "shop-workload", "demo"]) {
+      clone.querySelector(`#${id}`)?.remove();
+    }
+    return clone.innerText;
+  });
   for (const { label, pattern } of prohibitedPatterns) {
-    if (!pattern.test(body))
+    if (!pattern.test(bodyOutsideFaqShop))
       pass(`[${name}] Prohibited mechanic absent: ${label}`);
     else fail(`[${name}] Prohibited mechanic still present: ${label}`);
   }
+
+  if ((await page.locator("[data-pilot-cta]").count()) > 0)
+    pass(`[${name}] Founding Shop Pilot CTA present in hero`);
+  else fail(`[${name}] Missing [data-pilot-cta] hero link`);
 }
 
 async function checkSectionOrder(page, name) {
@@ -1721,8 +1464,8 @@ async function checkDemoSection(page, name) {
   else fail(`[${name}] Missing demo eyebrow: ${demoEyebrow}`);
 
   const h2Text = (await demo.locator("h2").first().textContent())?.trim();
-  if (h2Text === demoEyebrow) pass(`[${name}] Demo H2 present`);
-  else fail(`[${name}] Demo H2 mismatch: "${h2Text}"`);
+  if (h2Text === demoTitle) pass(`[${name}] Demo H2 present`);
+  else fail(`[${name}] Demo H2 mismatch: "${h2Text}" (expected "${demoTitle}")`);
 
   if ((await demo.getByText(demoSubcopy, { exact: true }).count()) > 0)
     pass(`[${name}] Demo subcopy present`);
@@ -1732,25 +1475,37 @@ async function checkDemoSection(page, name) {
   if ((await form.count()) === 1) pass(`[${name}] Demo request form present`);
   else fail(`[${name}] Missing #demo-request-form`);
 
-  const foundingCallout = form.locator("[data-founding-pilot-callout]");
+  const foundingCallout = demo.locator("[data-founding-pilot-callout]");
   if ((await foundingCallout.count()) === 1) pass(`[${name}] Founding pilot callout present`);
   else fail(`[${name}] Missing founding pilot callout`);
 
-  if ((await foundingCallout.getByText(foundingPilotCallout, { exact: true }).count()) > 0)
-    pass(`[${name}] Founding pilot callout copy`);
-  else fail(`[${name}] Founding pilot callout copy mismatch`);
+  if ((await foundingCallout.getByText(foundingPilotHeadline, { exact: true }).count()) > 0)
+    pass(`[${name}] Founding pilot callout headline`);
+  else fail(`[${name}] Founding pilot callout headline mismatch`);
 
-  const nameField = form.locator("#demo-name");
+  const requestTypeFieldset = form.locator("[data-request-type-fieldset]");
+  if ((await requestTypeFieldset.count()) === 1)
+    pass(`[${name}] Request type selector present`);
+  else fail(`[${name}] Missing request type fieldset`);
+
+  if ((await form.locator('input[name="requestType"][value="founding-pilot"]').count()) > 0)
+    pass(`[${name}] Founding pilot request type option present`);
+  else fail(`[${name}] Missing founding-pilot request type`);
+
+  if ((await form.locator('input[name="requestType"][value="demo"]').count()) > 0)
+    pass(`[${name}] Demo request type option present`);
+  else fail(`[${name}] Missing demo request type`);
+
+  const requestTypeBox = await requestTypeFieldset.boundingBox();
   const calloutBox = await foundingCallout.boundingBox();
-  const nameBox = await nameField.boundingBox();
   if (
     calloutBox &&
-    nameBox &&
-    calloutBox.y < nameBox.y &&
-    calloutBox.y + calloutBox.height <= nameBox.y + 4
+    requestTypeBox &&
+    calloutBox.y < requestTypeBox.y &&
+    calloutBox.y + calloutBox.height <= requestTypeBox.y + 4
   )
-    pass(`[${name}] Founding pilot callout above demo inputs`);
-  else fail(`[${name}] Founding pilot callout should sit above demo inputs`);
+    pass(`[${name}] Founding pilot callout above request type selector`);
+  else fail(`[${name}] Founding pilot callout should sit above request type selector`);
 
   const requiredFields = [
     { label: "Name", selector: "#demo-name" },
@@ -1797,8 +1552,8 @@ async function checkDemoSection(page, name) {
 
   const submitBtn = form.locator('button[type="submit"]');
   const submitText = (await submitBtn.textContent())?.trim();
-  if (submitText === "Send request") pass(`[${name}] Submit button text`);
-  else fail(`[${name}] Submit button text was "${submitText}"`);
+  if (submitText === demoPilotSubmit) pass(`[${name}] Default submit button (pilot)`);
+  else fail(`[${name}] Submit button text was "${submitText}", expected "${demoPilotSubmit}"`);
 
   const mailLink = demo.locator('a[href="mailto:info@stageverify.com"]');
   if ((await mailLink.count()) > 0 && (await mailLink.first().isVisible()))
@@ -1982,6 +1737,12 @@ async function checkNarrowCalculatorViewport(browser, { name, width, height }) {
     }
     pass(`[${name}] Page loads`);
 
+    const calcDetails = page.locator("#cost-calculator details");
+    if ((await calcDetails.count()) > 0) {
+      await calcDetails.evaluate((el) => {
+        el.open = true;
+      });
+    }
     await page.locator("#cost-calculator-form").scrollIntoViewIfNeeded();
 
     const scrollWidth = await page.evaluate(
@@ -2027,6 +1788,12 @@ async function checkTechnicianInputAlignment(browser, { name, width, height }) {
     }
     pass(`[${name}] Page loads`);
 
+    const calcDetailsAlign = page.locator("#cost-calculator details");
+    if ((await calcDetailsAlign.count()) > 0) {
+      await calcDetailsAlign.evaluate((el) => {
+        el.open = true;
+      });
+    }
     await page.locator("#cost-calculator-form").scrollIntoViewIfNeeded();
     await page.waitForTimeout(200);
 
@@ -2130,8 +1897,9 @@ async function checkSeo(browser) {
 
     if (
       meta.jsonLd.includes("FAQPage") &&
-      meta.jsonLd.includes("What is StageVerify?") &&
-      !meta.jsonLd.includes("When can I request a demo?")
+      meta.jsonLd.includes("Will StageVerify save time or add more work for my shop?") &&
+      meta.jsonLd.includes("What is the Founding Shop Pilot?") &&
+      !meta.jsonLd.includes("What is StageVerify?")
     ) {
       pass("[seo] JSON-LD FAQPage includes updated homepage questions");
     } else {

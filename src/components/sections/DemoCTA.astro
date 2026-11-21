@@ -20,20 +20,57 @@ const labelClass = "block text-sm font-medium text-white/90";
       dark
     />
 
+    <div
+      class="mx-auto mt-8 max-w-xl rounded-xl border-2 border-amber-300/90 bg-gradient-to-br from-amber-400/25 via-amber-300/15 to-sv-cyan/10 px-4 py-4 text-left shadow-lg shadow-amber-500/10 sm:px-5"
+      data-founding-pilot-callout
+      role="note"
+    >
+      <p class="text-sm font-bold text-amber-50 sm:text-base">
+        {sectionCopy.demo.foundingPilotHeadline}
+      </p>
+      <p class="mt-2 text-sm leading-relaxed text-amber-50/95">
+        {sectionCopy.demo.foundingPilotBody}
+      </p>
+      <p class="mt-2 text-xs leading-relaxed text-amber-100/90">
+        {sectionCopy.demo.pilotPurpose}
+      </p>
+      <p class="mt-2 text-xs leading-relaxed text-amber-100/85">
+        {sectionCopy.demo.pilotEligibility}
+      </p>
+      <p class="mt-2 text-xs leading-relaxed text-amber-100/85">
+        {sectionCopy.demo.pilotAfterTrial}
+      </p>
+    </div>
+
     <form
       id="demo-request-form"
-      class="mx-auto mt-10 max-w-xl text-left md:mt-12"
+      class="mx-auto mt-8 max-w-xl text-left"
       novalidate
     >
-      <div
-        class="mb-6 rounded-xl border-2 border-amber-300/90 bg-gradient-to-br from-amber-400/25 via-amber-300/15 to-sv-cyan/10 px-4 py-3.5 text-left shadow-lg shadow-amber-500/10 sm:px-5"
-        data-founding-pilot-callout
-        role="note"
-      >
-        <p class="text-sm font-semibold leading-snug text-amber-50 sm:text-[15px]">
-          {sectionCopy.demo.foundingPilot}
-        </p>
-      </div>
+      <fieldset class="mb-6 space-y-2" data-request-type-fieldset>
+        <legend class={labelClass}>{sectionCopy.demo.requestTypeLabel}</legend>
+        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-amber-300/50 bg-white/5 px-3 py-2.5 text-left text-sm text-white/90 has-[:checked]:border-amber-300 has-[:checked]:bg-amber-400/10">
+          <input
+            type="radio"
+            name="requestType"
+            value="founding-pilot"
+            class="mt-1"
+            checked
+            data-request-type-pilot
+          />
+          <span>{sectionCopy.demo.requestTypePilot}</span>
+        </label>
+        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-left text-sm text-white/90 has-[:checked]:border-sv-cyan/60 has-[:checked]:bg-white/10">
+          <input
+            type="radio"
+            name="requestType"
+            value="demo"
+            class="mt-1"
+            data-request-type-demo
+          />
+          <span>{sectionCopy.demo.requestTypeDemo}</span>
+        </label>
+      </fieldset>
 
       <div class="grid gap-4 sm:grid-cols-2 sm:gap-5">
         <div class="sm:col-span-2">
@@ -102,7 +139,7 @@ const labelClass = "block text-sm font-medium text-white/90";
             id="demo-message"
             name="message"
             rows="4"
-            placeholder="Anything we should know before we follow up?"
+            placeholder="Shop size, trades, or workflow notes (optional)"
             class={`${inputClass} mt-1.5 resize-y`}
           ></textarea>
         </div>
@@ -114,8 +151,9 @@ const labelClass = "block text-sm font-medium text-white/90";
           id="demo-submit"
           disabled={!demoConfigured}
           class="inline-flex min-w-[220px] items-center justify-center rounded-lg bg-sv-blue px-6 py-3 text-base font-semibold text-white shadow-lg shadow-sv-blue/25 transition-colors hover:bg-[#185bb8] focus:outline-none focus:ring-2 focus:ring-sv-cyan focus:ring-offset-2 focus:ring-offset-navy disabled:cursor-not-allowed disabled:opacity-60"
+          data-demo-submit
         >
-          {sectionCopy.demo.submit}
+          {sectionCopy.demo.pilotSubmit}
         </button>
 
         {
@@ -156,7 +194,17 @@ const labelClass = "block text-sm font-medium text-white/90";
   </div>
 </SectionShell>
 
-<script define:vars={{ formspreeId, successMessage: sectionCopy.demo.success, errorMessage: sectionCopy.demo.error, unconfiguredMessage: sectionCopy.demo.unconfigured }}>
+<script
+  define:vars={{
+    formspreeId,
+    successPilot: sectionCopy.demo.successPilot,
+    successDemo: sectionCopy.demo.successDemo,
+    errorMessage: sectionCopy.demo.error,
+    unconfiguredMessage: sectionCopy.demo.unconfigured,
+    pilotSubmit: sectionCopy.demo.pilotSubmit,
+    demoSubmit: sectionCopy.demo.demoSubmit,
+  }}
+>
   (function () {
     var form = document.getElementById("demo-request-form");
     if (!form) return;
@@ -164,6 +212,41 @@ const labelClass = "block text-sm font-medium text-white/90";
     var submitBtn = document.getElementById("demo-submit");
     var statusEl = document.getElementById("demo-form-status");
     var pending = false;
+
+    function selectedType() {
+      var picked = form.querySelector('input[name="requestType"]:checked');
+      return picked && picked.value === "demo" ? "demo" : "founding-pilot";
+    }
+
+    function updateSubmitLabel() {
+      if (!submitBtn) return;
+      submitBtn.textContent =
+        selectedType() === "demo" ? demoSubmit : pilotSubmit;
+    }
+
+    form.querySelectorAll('input[name="requestType"]').forEach(function (radio) {
+      radio.addEventListener("change", updateSubmitLabel);
+    });
+
+    if (window.location.hash === "#demo" || window.location.hash === "#demo-pilot") {
+      var pilotRadio = form.querySelector('[data-request-type-pilot]');
+      if (pilotRadio instanceof HTMLInputElement) {
+        pilotRadio.checked = true;
+        updateSubmitLabel();
+      }
+    }
+
+    document.querySelectorAll("[data-pilot-cta]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var pilotRadio = form.querySelector('[data-request-type-pilot]');
+        if (pilotRadio instanceof HTMLInputElement) {
+          pilotRadio.checked = true;
+          updateSubmitLabel();
+        }
+      });
+    });
+
+    updateSubmitLabel();
 
     function setStatus(type, message) {
       if (!statusEl) return;
@@ -190,6 +273,7 @@ const labelClass = "block text-sm font-medium text-white/90";
         return;
       }
 
+      var requestType = selectedType();
       var nameInput = form.querySelector('[name="name"]');
       var emailInput = form.querySelector('[name="email"]');
       var companyInput = form.querySelector('[name="company"]');
@@ -214,9 +298,15 @@ const labelClass = "block text-sm font-medium text-white/90";
         return;
       }
 
+      var subjectPrefix =
+        requestType === "demo"
+          ? "StageVerify demo request"
+          : "StageVerify Founding Shop Pilot application";
+
       var payload = new FormData();
       payload.append("_replyto", email);
-      payload.append("_subject", "StageVerify demo request — " + company + " — " + name);
+      payload.append("_subject", subjectPrefix + " — " + company + " — " + name);
+      payload.append("requestType", requestType);
       payload.append("name", name);
       payload.append("email", email);
       payload.append("company", company);
@@ -238,8 +328,14 @@ const labelClass = "block text-sm font-medium text-white/90";
           return response.json();
         })
         .then(function () {
-          setStatus("success", successMessage);
+          setStatus(
+            "success",
+            requestType === "demo" ? successDemo : successPilot,
+          );
           form.reset();
+          var pilotRadio = form.querySelector('[data-request-type-pilot]');
+          if (pilotRadio instanceof HTMLInputElement) pilotRadio.checked = true;
+          updateSubmitLabel();
           if (statusEl) statusEl.focus();
         })
         .catch(function () {

@@ -395,24 +395,13 @@ const requiredCalcSourceLabels = [
   "Annual recurring subscription",
   "setupCalculatorLabel",
   "First-year StageVerify cost",
-  "MOST YOU COULD KEEP (CEILING)",
-  'data-calc-group="potential-savings-ceiling"',
-  'data-calc-equation="monthly"',
-  'data-calc-equation="annual"',
-  "monthlySavingsCeiling",
-  "annualSavingsCeiling",
-  "current monthly direct wage cost",
-  "current annual direct wage cost",
-  "first-year StageVerify cost",
-  "StageVerify monthly subscription",
-  "/month",
-  "/year",
-  "It is a ceiling, not a forecast",
-  "data-calc-below-monthly",
+  'data-calc-group="current-process"',
+  'data-calc-group="stageverify-cost"',
+  "data-calc-context-note",
   'data-calc-out="monthlyTotal"',
   'data-calc-out="annualTotal"',
-  'data-calc-out="monthlySavingsCeiling"',
-  'data-calc-out="annualSavingsCeiling"',
+  "/month",
+  "/year",
 ];
 for (const label of requiredCalcSourceLabels) {
   assert(
@@ -427,6 +416,22 @@ assert(
   "site.ts contains calculator setup label",
   "site.ts missing calculator setup label",
 );
+
+const absentCeilingPatterns = [
+  "MOST YOU COULD KEEP",
+  'data-calc-group="potential-savings-ceiling"',
+  "monthlySavingsCeiling",
+  "annualSavingsCeiling",
+  "It is a ceiling, not a forecast",
+  "data-calc-below-monthly",
+];
+for (const pattern of absentCeilingPatterns) {
+  assert(
+    !calcSource.includes(pattern),
+    `CostCalculator.astro absent ceiling: ${pattern}`,
+    `CostCalculator.astro still contains ceiling artifact: ${pattern}`,
+  );
+}
 
 const absentOpportunityPatterns = [
   "POTENTIAL SAVINGS OPPORTUNITY",

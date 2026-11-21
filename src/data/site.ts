@@ -50,8 +50,8 @@ export const sectionCopy = {
       "StageVerify keeps the material handoff clear from vendor delivery to technician pickup.",
   },
   features: {
-    eyebrow: "Capabilities",
-    title: "Four capabilities across delivery, staging, and pickup.",
+    eyebrow: "Core benefits",
+    title: "Know where material is, whether the job is ready, and what was picked up.",
   },
   whoItsFor: {
     eyebrow: "Who it's for",
@@ -74,16 +74,18 @@ export const sectionCopy = {
       "Add the time spent receiving deliveries and hunting parts below to see how much direct wage money may be going out the door.",
   },
   costCalculator: {
-    eyebrow: "Paid time",
-    title: "How Much Paid Time Goes Into Receiving Deliveries and Hunting for Parts?",
+    eyebrow: "Optional estimate",
+    title: "Rough paid time on receiving, coordinating, and hunting parts",
+    summary:
+      "Optional: compare entered wage assumptions to subscription cost — not projected savings.",
     intro:
-      "Enter your shop's wages and receiving time to estimate how much that work may be costing your company.",
+      "Receiving and staging still take shop time. This tool only totals the wages you enter for coordination and searching — it does not subtract unavoidable handling work or StageVerify record-keeping.",
+    contextNote:
+      "Net value is unknown without pilot data. The Founding Shop Pilot measures whether StageVerify saves more time than it adds.",
     disclaimer:
       "Estimates are based on the time and wage assumptions you enter and are provided for illustrative purposes only. Actual results will vary. StageVerify does not guarantee any specific labor savings, cost savings, productivity improvement, or financial result.",
     disclaimerExclusions:
-      "This estimate does not include payroll burden, vehicle costs, return trips, overtime, lost billable capacity, customer delays, or the value of additional technician capacity.",
-    ceilingNote:
-      "Monthly comparison subtracts only the recurring subscription. The annual comparison subtracts first-year subscription plus one-time setup for one location with up to 15 staging spots.",
+      "This estimate does not include payroll burden, vehicle costs, return trips, overtime, lost billable capacity, customer delays, StageVerify subscription or setup fees as recoverable savings, or time spent maintaining staging records in StageVerify.",
   },
   catchAll: {
     title: "UPS, FedEx, and USPS deliveries still need a clear path.",
@@ -96,8 +98,16 @@ export const sectionCopy = {
       "Use your own wages and workflow to decide whether StageVerify makes sense for your shop. It fits best when paid time is disappearing into receiving deliveries, sorting material to jobs, checking readiness, or hunting parts.",
   },
   readinessExamples: {
-    eyebrow: "Illustrative examples",
-    title: "What readiness looks like",
+    eyebrow: "Realistic example",
+    title: "HVAC compressor repair — not ready for pickup",
+    description:
+      "Two parts received, one still backordered. Dispatch can see the job is incomplete before sending a technician to the shop.",
+  },
+  shopWorkload: {
+    eyebrow: "Shop effort",
+    title: "What your team actually does",
+    intro:
+      "StageVerify does not eliminate receiving or staging. It adds a shared record so people spend less time asking, checking, and hunting on the floor.",
   },
   proveValue: {
     eyebrow: "See the work",
@@ -125,17 +135,30 @@ export const sectionCopy = {
       "Physical staging areas are mapped, marked, and labeled during setup so each StageVerify location has a clearly defined place for material.",
   },
   demo: {
-    eyebrow: "Request a demo",
-    title: "Request a demo",
-    intro: "Tell us how to reach you. We’ll follow up to schedule.",
-    foundingPilot:
-      "Founding Shop Pilot (Northeast Wisconsin): Now onboarding 5 local trade shops — get free setup and 60 days free in exchange for honest workflow feedback.",
-    submit: "Send request",
-    success: "Thanks — we’ll follow up to schedule your demo.",
+    eyebrow: "Get started",
+    title: "Founding Shop Pilot or request a demo",
+    intro:
+      "Northeast Wisconsin contractors can apply for the pilot. Everyone else can request a demo to learn whether the workflow fits your shop.",
+    foundingPilotHeadline: "Founding Shop Pilot — Northeast Wisconsin (5 shops)",
+    foundingPilotBody:
+      "Free setup and 60 days of subscription at no charge while we measure whether StageVerify saves more coordinated time than it adds in record-keeping. Honest workflow feedback required.",
+    pilotPurpose:
+      "Purpose: validate whether StageVerify reduces searching, checking, and mis-sent pickups — not to promise ROI from a spreadsheet.",
+    pilotEligibility:
+      "Eligibility: trade shops in Northeast Wisconsin that receive and stage job materials before field pickup. Limited to five founding shops.",
+    pilotAfterTrial:
+      "After the pilot period, continuing service is at the standard $79/month per location and approved one-time setup pricing ($150 per location for up to 15 staging spots, unless founding pilot terms already covered setup).",
+    requestTypeLabel: "I want to",
+    requestTypePilot: "Apply for Founding Shop Pilot (Northeast Wisconsin)",
+    requestTypeDemo: "Request a demo (nationwide)",
+    pilotSubmit: "Apply for Founding Shop Pilot",
+    demoSubmit: "Send demo request",
+    successPilot: "Thanks — we’ll follow up about the Founding Shop Pilot.",
+    successDemo: "Thanks — we’ll follow up to schedule your demo.",
     error:
       "Something went wrong sending that. Email info@stageverify.com and we’ll get you scheduled.",
     privacy:
-      "We use what you submit only to schedule your demo. Submissions are delivered through Formspree.",
+      "We use what you submit only to respond to your request. Submissions are delivered through Formspree.",
     unconfigured:
       "Online demo requests are not configured on this build yet. Email info@stageverify.com to schedule.",
   },
@@ -260,33 +283,49 @@ export const readinessExampleCards = [
     ],
     pickupStatus: "NOT READY FOR PICKUP",
     supporting:
-      "Dispatch can see that the repair is still missing material before sending the technician to the shop.",
-  },
-  {
-    trade: "Electrical",
-    job: "Breaker panel replacement",
-    materials: [
-      { label: "Replacement breaker panel", status: "received" as const },
-      { label: "(2) 25-amp breakers", status: "received" as const },
-      { label: "(1) 50-amp breaker", status: "backordered" as const },
-    ],
-    pickupStatus: "NOT READY FOR PICKUP",
-    supporting:
-      "The panel and two 25-amp breakers are on site, but the job is still missing the 50-amp breaker. Dispatch can see that the pickup is incomplete before sending the electrician.",
-  },
-  {
-    trade: "Plumbing",
-    job: "Commercial pump replacement",
-    materials: [
-      { label: "Replacement pump", status: "received" as const },
-      { label: "Flange kit", status: "received" as const },
-      { label: "Isolation valve", status: "backordered" as const },
-    ],
-    pickupStatus: "NOT READY FOR PICKUP",
-    supporting:
-      "The job material stays marked incomplete until the required parts are there and ready for the technician.",
+      "Dispatch can see the filter-drier is still backordered before sending a technician to the shop.",
   },
 ] as const;
+
+export const shopWorkload = {
+  roles: [
+    {
+      role: "Vendor",
+      bullets: [
+        "Checks in the delivery using a QR link in the browser — no app install or StageVerify account.",
+        "Confirms which job and location the material belongs to when the driver delivers.",
+      ],
+    },
+    {
+      role: "Shop staff",
+      bullets: [
+        "Stages identified material to assigned spots and updates readiness when deliveries are partial or backordered.",
+        "Keeps staging locations accurate as material moves — this is ongoing shop work, not automatic.",
+      ],
+    },
+    {
+      role: "Office / dispatch",
+      bullets: [
+        "Sets job, vendor, and staging location before delivery when possible.",
+        "Reads readiness on screen instead of calling the floor to ask what arrived.",
+      ],
+    },
+    {
+      role: "Technician",
+      bullets: [
+        "Opens pickup guidance from a link — no app install or account.",
+        "Picks up from staged locations when dispatch shows the job is ready.",
+      ],
+    },
+  ],
+  integrationTitle: "Alongside ServiceTitan or your current field-service software",
+  integrationNote:
+    "StageVerify does not replace dispatch, billing, or job scheduling. It tracks the shop material trail from delivery through pickup alongside what you already use.",
+  missedCheckInNote:
+    "If a vendor skips check-in, shop staff can still log the delivery in StageVerify so the job stays visible.",
+  honestClose:
+    "StageVerify will add some record-keeping. Whether it saves more time than it adds is what the Founding Shop Pilot is for.",
+} as const;
 
 export const primaryCapabilities = [
   {
@@ -319,28 +358,19 @@ export const secondaryCapabilities = [
 
 export const faqItems = [
   {
-    question: "What is StageVerify?",
+    question: "Will StageVerify save time or add more work for my shop?",
     answer:
-      "StageVerify tracks vendor deliveries from shop arrival through staging and technician pickup.",
+      "Receiving and staging material still has to happen. StageVerify adds a shared readiness record so dispatch and technicians spend less time asking, checking, and hunting. Shop staff still stage material, update readiness, and keep locations accurate — we do not promise zero administrative work. The Founding Shop Pilot measures net time saved versus time spent in StageVerify.",
   },
   {
-    question: "Does it replace my current field-service software?",
+    question: "Does it replace ServiceTitan or my field-service software?",
     answer:
-      "No. It works alongside your current field-service software and focuses on material staging and pickup.",
+      "No. StageVerify works alongside ServiceTitan and similar systems. It focuses on shop staging, readiness, and pickup — not scheduling, billing, or CRM.",
   },
   {
-    question: "Do vendors or technicians need accounts or apps?",
-    answer: "No. Vendors and technicians do not need to install an app.",
-  },
-  {
-    question: "What happens with UPS/FedEx/USPS deliveries?",
+    question: "Do vendors and technicians need to install anything?",
     answer:
-      "UPS, FedEx, USPS, and other unexpected deliveries can be seen and handled through the Catch-All workflow.",
-  },
-  {
-    question: "Who is StageVerify best for?",
-    answer:
-      "Trade contractors that receive and stage job materials before technicians pick them up.",
+      "No app install or StageVerify account for vendors or technicians. They use browser links and QR scans to check in deliveries or see pickup guidance.",
   },
   {
     question: "What does setup include on-site vs. nationwide?",
@@ -348,8 +378,8 @@ export const faqItems = [
       "For Northeast Wisconsin shops, the one-time $150 setup (up to 15 staging spots) includes an on-site visit to map your shop in StageVerify and mark and label physical staging areas. Nationwide, the same fee covers a guided remote setup kit — templates, labeling guidance, and a live walk-through so your team can complete mapping and labeling. Additional setup fees may apply when more than 15 staging spots are needed.",
   },
   {
-    question: "Is there a long-term contract?",
+    question: "What is the Founding Shop Pilot?",
     answer:
-      "No long-term commitment is required. Subscriptions are month to month and you can cancel anytime. One-time setup is a separate fee per location — on-site shop mapping and labeling in Northeast Wisconsin, or a guided remote setup kit nationwide.",
+      "Up to five Northeast Wisconsin trade shops receive free setup and 60 days of subscription at no charge while providing honest workflow feedback. After the pilot, continuing service is at the standard published pricing unless we agree otherwise in writing. Apply using the form above.",
   },
 ] as const;

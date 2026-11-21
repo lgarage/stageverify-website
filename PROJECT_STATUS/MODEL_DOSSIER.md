@@ -17,3 +17,4 @@ Running log of task types and cheapest-model recommendations for StageVerify web
 | 2026-09-01 | Marketing-site copy polish: drop→delivery wording, hero labor lead-in, Office role cards | composer-2.5 | 0.94 | Rule 97b local-only; Sol assigns/verifies; no commit or deploy |
 | 2026-09-02 | Marketing-site UX: real Request Demo form (Formspree) replacing coming-soon dialog | composer-2.5 | 0.93 | Rule 97b local-only; Sol assigns/verifies; static Formspree POST; no commit or deploy |
 | 2026-11-20 | Marketing-site conversion/copy: disclaimer cleanup, setup local vs nationwide, founding pilot callout | composer-2.5 | 0.94 | verify:ui 1260 pass; Grok review SATISFIED |
+| 2026-11-21 | Marketing-site IA simplification: pilot form, demoted calculator, shop workload, 8-section homepage | composer-2.5 | 0.95 | verify:ui 1068 pass; verify:calculator 93 pass; adversarial review doc; no merge |

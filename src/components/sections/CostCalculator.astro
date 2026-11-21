@@ -18,11 +18,6 @@ const initial = calculateMaterialProcessCost(CALCULATOR_DEFAULTS);
 const formatWholeDollars = (value) =>
   formatCurrency(value, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
-const formatCeilingCurrency = (value) =>
-  value === 0
-    ? formatCurrency(0, { minimumFractionDigits: 0 })
-    : formatCurrency(value);
-
 const techFields = [
   {
     id: "calc-technicians",
@@ -120,15 +115,30 @@ const calculatorDisclaimer = `${sectionCopy.costCalculator.disclaimer} ${section
 ---
 
 <SectionShell id="cost-calculator" variant="white" class="!py-12 md:!py-16">
-  <SectionHeader
-    eyebrow={sectionCopy.costCalculator.eyebrow}
-    title={sectionCopy.costCalculator.title}
-    description={sectionCopy.costCalculator.intro}
-  />
+  <h2 class="sr-only">{sectionCopy.costCalculator.title}</h2>
+  <details class="mx-auto max-w-6xl rounded-xl border border-sv-border-light bg-steel/20 open:shadow-sm">
+    <summary class="cursor-pointer list-none px-4 py-4 sm:px-6 sm:py-5 [&::-webkit-details-marker]:hidden">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-widest text-sv-blue">
+            {sectionCopy.costCalculator.eyebrow}
+          </p>
+          <p class="mt-1 text-lg font-semibold text-navy sm:text-xl">
+            {sectionCopy.costCalculator.summary}
+          </p>
+          <p class="mt-2 text-sm leading-relaxed text-gray-text">
+            {sectionCopy.costCalculator.intro}
+          </p>
+        </div>
+        <span class="shrink-0 text-xs font-medium text-sv-blue" aria-hidden="true">
+          Expand
+        </span>
+      </div>
+    </summary>
 
   <form
     id="cost-calculator-form"
-    class="mx-auto mt-7 grid gap-5 md:mt-9 lg:grid-cols-12 lg:gap-8"
+    class="mx-auto grid gap-5 border-t border-sv-border-light px-4 pb-5 pt-4 sm:px-6 lg:grid-cols-12 lg:gap-8"
     novalidate
   >
     <div class="min-w-0 space-y-3 lg:col-span-7">
@@ -299,87 +309,9 @@ const calculatorDisclaimer = `${sectionCopy.costCalculator.disclaimer} ${section
             </dl>
           </div>
 
-          <div data-calc-group="potential-savings-ceiling">
-            <h3 class="text-sm font-semibold text-navy">MOST YOU COULD KEEP (CEILING)</h3>
-            <div class="mt-2 space-y-3">
-              <div
-                class="rounded-lg border border-sv-border-light/80 bg-white/60 px-3 py-2.5 text-xs tabular-nums text-navy sm:text-sm"
-                data-calc-equation="monthly"
-              >
-                <p>
-                  <span class="font-semibold" data-calc-out="monthlyTotal">
-                    {formatCurrency(initial.monthlyTotal)}
-                  </span>{" "}
-                  current monthly direct wage cost
-                </p>
-                <p class="mt-1">
-                  <span class="sr-only">Subtract </span>
-                  <span aria-hidden="true">− </span>
-                  <span class="font-semibold" data-calc-sv-monthly>
-                    {formatWholeDollars(STAGEVERIFY_MONTHLY_PRICE)}
-                  </span>{" "}
-                  StageVerify monthly subscription
-                </p>
-                <p class="mt-1 font-semibold">
-                  <span class="sr-only">Equals </span>
-                  <span aria-hidden="true">= </span>
-                  <span data-calc-out="monthlySavingsCeiling">{formatCeilingCurrency(initial.monthlySavingsCeiling)}</span>/month
-                  {" "}
-                  <span class="font-normal text-gray-text">ceiling</span>
-                </p>
-                <p
-                  class:list={[
-                    "mt-2 text-[11px] leading-snug text-gray-text",
-                    initial.monthlyWagesBelowSubscription ? "" : "hidden",
-                  ]}
-                  data-calc-below-monthly
-                >
-                  At these inputs, estimated wages are below the monthly subscription, so the ceiling is $0. This is not a shortfall on your books.
-                </p>
-              </div>
-              <div
-                class="rounded-lg border border-sv-border-light/80 bg-white/60 px-3 py-2.5 text-xs tabular-nums text-navy sm:text-sm"
-                data-calc-equation="annual"
-              >
-                <p>
-                  <span class="font-semibold" data-calc-out="annualTotal">
-                    {formatCurrency(initial.annualTotal)}
-                  </span>{" "}
-                  current annual direct wage cost
-                </p>
-                <p class="mt-1">
-                  <span class="sr-only">Subtract </span>
-                  <span aria-hidden="true">− </span>
-                  <span class="font-semibold" data-calc-sv-annual>
-                    {formatCurrency(STAGEVERIFY_FIRST_YEAR_COST)}
-                  </span>{" "}
-                  first-year StageVerify cost
-                </p>
-                <p class="mt-1 text-xs leading-snug text-gray-text">
-                  ({formatCurrency(STAGEVERIFY_ANNUAL_RECURRING)}/year recurring after year one, plus {formatWholeDollars(STAGEVERIFY_SETUP_FEE)} setup in year one)
-                </p>
-                <p class="mt-1 font-semibold">
-                  <span class="sr-only">Equals </span>
-                  <span aria-hidden="true">= </span>
-                  <span data-calc-out="annualSavingsCeiling">{formatCeilingCurrency(initial.annualSavingsCeiling)}</span>/year
-                  {" "}
-                  <span class="font-normal text-gray-text">ceiling (first-year cost basis)</span>
-                </p>
-                <p
-                  class:list={[
-                    "mt-2 text-[11px] leading-snug text-gray-text",
-                    initial.annualWagesBelowFirstYearCost ? "" : "hidden",
-                  ]}
-                  data-calc-below-annual
-                >
-                  At these inputs, estimated wages are below the first-year StageVerify cost, so the ceiling is $0.
-                </p>
-              </div>
-            </div>
-            <p class="mt-2 text-xs leading-relaxed text-gray-text">
-              {sectionCopy.costCalculator.ceilingNote} This is the most you could keep if StageVerify removed all of the paid time you entered, after those StageVerify costs. It is a ceiling, not a forecast; the actual amount depends on how much receiving and parts-hunting time StageVerify cuts.
-            </p>
-          </div>
+          <p class="mt-4 rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-2.5 text-xs leading-relaxed text-gray-text" data-calc-context-note>
+            {sectionCopy.costCalculator.contextNote}
+          </p>
         </div>
 
         <p class="mt-4 text-xs leading-relaxed text-gray-text" data-calc-disclaimer>
@@ -388,6 +320,7 @@ const calculatorDisclaimer = `${sectionCopy.costCalculator.disclaimer} ${section
       </div>
     </div>
   </form>
+  </details>
 </SectionShell>
 
 <script>
@@ -400,13 +333,6 @@ const calculatorDisclaimer = `${sectionCopy.costCalculator.disclaimer} ${section
   const form = document.getElementById("cost-calculator-form");
   if (form instanceof HTMLFormElement) {
     const hourKeys = new Set(["techMonthlyHours"]);
-    const ceilingKeys = new Set(["monthlySavingsCeiling", "annualSavingsCeiling"]);
-
-    const formatCeilingCurrency = (value) =>
-      value === 0
-        ? formatCurrency(0, { minimumFractionDigits: 0 })
-        : formatCurrency(value);
-
     const readInputs = () => {
       const data = new FormData(form);
       return {
@@ -422,25 +348,14 @@ const calculatorDisclaimer = `${sectionCopy.costCalculator.disclaimer} ${section
       };
     };
 
-    const belowMonthly = form.querySelector("[data-calc-below-monthly]");
-    const belowAnnual = form.querySelector("[data-calc-below-annual]");
-
     const render = () => {
       const result = calculateMaterialProcessCost(readInputs());
-      if (belowMonthly instanceof HTMLElement) {
-        belowMonthly.classList.toggle("hidden", !result.monthlyWagesBelowSubscription);
-      }
-      if (belowAnnual instanceof HTMLElement) {
-        belowAnnual.classList.toggle("hidden", !result.annualWagesBelowFirstYearCost);
-      }
       form.querySelectorAll("[data-calc-out]").forEach((node) => {
         const key = node.getAttribute("data-calc-out");
         if (!key || !(key in result)) return;
         const value = result[key];
         if (hourKeys.has(key)) {
           node.textContent = formatHours(value);
-        } else if (ceilingKeys.has(key)) {
-          node.textContent = formatCeilingCurrency(value);
         } else {
           node.textContent = formatCurrency(value);
         }
