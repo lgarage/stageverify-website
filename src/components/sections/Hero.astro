@@ -1,6 +1,5 @@
 ---
 import Button from "../ui/Button.astro";
-import DemoCta from "../ui/DemoCta.astro";
 import HeroMockup from "../ui/HeroMockup.astro";
 import { site } from "../../data/site";
 ---
@@ -36,28 +35,23 @@ import { site } from "../../data/site";
       <p class="mt-4 text-base leading-relaxed text-white/80 sm:text-lg">
         {site.supportingDescription}
       </p>
-      <p class="mt-4 border-l-2 border-sv-cyan/50 pl-4 text-sm font-medium leading-relaxed text-white/90 sm:text-base">
-        {site.positioning}
-      </p>
-      <div class="mt-8 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:flex-wrap">
-        <Button href="#how-it-works" variant="primary" size="lg" class="w-full shadow-lg shadow-sv-blue/20 sm:w-auto">
+      <div class="mt-8 grid gap-3 sm:mt-9 hero-cta-grid">
+        <Button href="#how-it-works" variant="primary" size="lg" class="hero-cta-btn w-full min-h-[3rem] shadow-lg shadow-sv-blue/20">
           See How It Works
         </Button>
         <Button
-          href="#demo"
+          href="#demo-pilot"
           variant="secondary"
           size="lg"
-          class="w-full sm:w-auto"
+          class="hero-cta-btn w-full min-h-[3rem]"
           data-pilot-cta
         >
-          Apply for Founding Shop Pilot
+          Try It Free for 60 Days
         </Button>
-        <DemoCta
-          variant="ghost"
-          size="lg"
-          class="justify-center sm:justify-start"
-        />
       </div>
+      <p class="mt-4 text-center text-sm text-white/70 sm:text-left">
+        {site.heroPilotNote}
+      </p>
     </div>
 
     <div class="mx-auto w-full max-w-[19rem] sm:max-w-md lg:mx-0 lg:max-w-lg lg:justify-self-end">
@@ -65,3 +59,19 @@ import { site } from "../../data/site";
     </div>
   </div>
 </section>
+
+<style>
+  .hero-cta-grid {
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 480px) {
+    .hero-cta-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 479px) {
+    .hero-cta-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

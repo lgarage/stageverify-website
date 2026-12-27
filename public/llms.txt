@@ -44,6 +44,7 @@ Give operations a clear material trail across delivery, staging readiness, and p
 
 - Website: https://www.stageverify.com/
 - How it works: https://www.stageverify.com/#how-it-works
+- Labor cost calculator: https://www.stageverify.com/#cost-calculator
 - Capabilities: https://www.stageverify.com/#features
 - Who it's for: https://www.stageverify.com/#who-its-for
 - FAQ: https://www.stageverify.com/#faq

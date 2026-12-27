@@ -1,7 +1,11 @@
 ---
 import SectionShell from "../ui/SectionShell.astro";
 import SectionHeader from "../ui/SectionHeader.astro";
-import { readinessExampleCards, sectionCopy } from "../../data/site";
+import {
+  readinessExampleCards,
+  readinessProgressionStates,
+  sectionCopy,
+} from "../../data/site";
 
 const statusSymbol = (status: "received" | "backordered") =>
   status === "received" ? "✓" : "○";
@@ -14,7 +18,7 @@ const statusSymbol = (status: "received" | "backordered") =>
     description={sectionCopy.readinessExamples.description}
   />
 
-  <div class="mx-auto mt-7 max-w-md md:mt-9">
+  <div class="mx-auto mt-7 max-w-lg md:mt-9">
     {
       readinessExampleCards.map((example) => (
         <article
@@ -28,8 +32,35 @@ const statusSymbol = (status: "received" | "backordered") =>
             {example.job}
           </h3>
 
+          <ol class="mt-5 grid gap-2 sm:grid-cols-2" aria-label="Job readiness progression">
+            {readinessProgressionStates.map((state) => {
+              const isCurrent = state.key === example.currentProgressionKey;
+              return (
+                <li
+                  class:list={[
+                    "flex items-start gap-2 rounded-lg border px-2.5 py-2 text-xs",
+                    isCurrent
+                      ? "border-amber-500/40 bg-amber-500/10 font-semibold text-amber-950"
+                      : "border-sv-border-light bg-steel/30 text-gray-text",
+                  ]}
+                >
+                  <span class="mt-0.5 shrink-0" aria-hidden="true">
+                    {state.key === "delivered" && "📦"}
+                    {state.key === "partial" && "◐"}
+                    {state.key === "ready" && "✓"}
+                    {state.key === "picked" && "↗"}
+                  </span>
+                  <span>
+                    <span class="block text-navy">{state.label}</span>
+                    <span class="block text-[11px] font-normal opacity-80">{state.note}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+
           <p class="mt-4 text-xs font-semibold uppercase tracking-wide text-gray-muted">
-            Required material
+            Required material (current receipt)
           </p>
           <ul class="mt-2 space-y-1.5 text-sm text-gray-text">
             {example.materials.map((item) => (

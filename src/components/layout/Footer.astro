@@ -6,24 +6,32 @@ import { navLinks, site } from "../../data/site";
 
 <footer class="border-t border-white/10 bg-navy-dark py-14 text-white md:py-16">
   <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-    <div class="grid gap-12 lg:grid-cols-12 lg:gap-8">
+    <div class="grid gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
       <div class="lg:col-span-5">
         <Logo size="footer" />
         <p class="mt-5 max-w-sm text-sm leading-relaxed text-white/70">
           {site.footerDescription}
         </p>
         <p class="mt-4 max-w-sm text-sm leading-relaxed text-white/65">
-          A clear material trail from delivery to pickup — for office, dispatch, and field crews. Vendors check in deliveries; they do not get a dashboard view.
+          A clear material trail from delivery to pickup — for office, dispatch, and field crews.
         </p>
         <p class="mt-4 max-w-sm text-sm leading-relaxed text-white/65">
           {site.geo.locationLine}
+        </p>
+        <p class="mt-4 text-sm text-white/65">
+          <a
+            href="mailto:info@stageverify.com"
+            class="text-sv-cyan underline decoration-sv-cyan/40 underline-offset-2 hover:text-white"
+          >
+            info@stageverify.com
+          </a>
         </p>
         <div class="mt-6">
           <DemoCta variant="primary" size="sm" />
         </div>
       </div>
 
-      <div class="lg:col-span-3 lg:col-start-8">
+      <div class="lg:col-span-3 lg:col-start-7">
         <p class="text-xs font-semibold uppercase tracking-widest text-sv-cyan">Navigate</p>
         <ul class="mt-4 space-y-2.5">
           {
@@ -41,7 +49,7 @@ import { navLinks, site } from "../../data/site";
         </ul>
       </div>
 
-      <div class="lg:col-span-4 lg:col-start-10">
+      <div class="lg:col-span-4">
         <p class="text-xs font-semibold uppercase tracking-widest text-sv-cyan">Built for</p>
         <p class="mt-4 text-sm leading-relaxed text-white/65">
           Operations managers, dispatchers, shop staff, and field crews at trade contractors who
@@ -49,8 +57,10 @@ import { navLinks, site } from "../../data/site";
         </p>
       </div>
     </div>
+  </div>
 
-    <div class="mt-12 flex flex-col gap-2 border-t border-white/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
+  <div class="mx-auto mt-12 max-w-6xl border-t border-white/10 px-4 pt-8 sm:px-6 lg:px-8">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <p class="text-xs text-white/45">
         &copy; {new Date().getFullYear()} StageVerify. {site.geo.city}, {site.geo.region}. All rights reserved.
       </p>

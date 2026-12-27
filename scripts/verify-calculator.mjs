@@ -7,14 +7,23 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   CALCULATOR_DEFAULTS,
+  DEFAULT_RECOVERY_PERCENT,
   STAGEVERIFY_MONTHLY_PRICE,
   STAGEVERIFY_ANNUAL_RECURRING,
   STAGEVERIFY_SETUP_FEE,
   STAGEVERIFY_FIRST_YEAR_COST,
   WORKDAYS_PER_MONTH,
   WEEKS_PER_MONTH,
+  calculateFullCalculatorResults,
   calculateMaterialProcessCost,
-  formatCurrency,
+  calculateRecoveryScenario,
+  formatBreakEvenPercent,
+  formatCalculatorCurrency,
+  formatDurationMinutesSeconds,
+  getMonthlyBreakEvenState,
+  getTechnicianBreakEvenSeconds,
+  parseCalculatorField,
+  parseCalculatorInputs,
   sanitizeNumber,
 } from "../src/utils/costCalculator.js";
 
@@ -41,215 +50,103 @@ function approx(actual, expected, tolerance = 0.0001) {
 }
 
 const defaults = calculateMaterialProcessCost(CALCULATOR_DEFAULTS);
+const fullDefaults = calculateFullCalculatorResults(CALCULATOR_DEFAULTS, DEFAULT_RECOVERY_PERCENT);
 
+assert(WORKDAYS_PER_MONTH === 22, "WORKDAYS_PER_MONTH === 22", `expected 22`);
+assert(WEEKS_PER_MONTH === 4.33, "WEEKS_PER_MONTH === 4.33", `expected 4.33`);
+assert(STAGEVERIFY_MONTHLY_PRICE === 79, "monthly price 79", "");
+assert(STAGEVERIFY_ANNUAL_RECURRING === 948, "annual recurring 948", "");
+assert(STAGEVERIFY_SETUP_FEE === 150, "setup 150", "");
+assert(STAGEVERIFY_FIRST_YEAR_COST === 1098, "first year 1098", "");
+
+assert(defaults.techMonthlyHours === 11, "tech hours 11", `${defaults.techMonthlyHours}`);
+assert(defaults.techMonthlyCost === 330, "tech cost 330", `${defaults.techMonthlyCost}`);
+assert(approx(defaults.officeMonthlyCost, 36.08333333333333), "office cost", "");
+assert(approx(defaults.dispatcherMonthlyCost, 46.90833333333333), "dispatcher cost", "");
+assert(approx(defaults.managerMonthlyCost, 67.65625), "manager cost", "");
+assert(approx(defaults.monthlyLaborHours, 15.690833333333334), "monthly labor hours", `${defaults.monthlyLaborHours}`);
+assert(approx(defaults.monthlyTotal, 480.6479166666667), "monthly total", `${defaults.monthlyTotal}`);
+assert(approx(defaults.annualTotal, 5767.775), "annual total", `${defaults.annualTotal}`);
+
+const breakEven = getMonthlyBreakEvenState(defaults.monthlyTotal);
+assert(breakEven.state === "normal", "break-even state normal", breakEven.state);
+assert(formatBreakEvenPercent(breakEven.percent) === "16.4%", "break-even 16.4%", formatBreakEvenPercent(breakEven.percent));
+
+const techBe = getTechnicianBreakEvenSeconds(5, 30, 6);
+assert(techBe.state === "normal", "tech break-even normal", techBe.state);
+assert(approx(techBe.totalSeconds, 86.18181818181818), "tech seconds ~86.18", `${techBe.totalSeconds}`);
 assert(
-  WORKDAYS_PER_MONTH === 22,
-  "WORKDAYS_PER_MONTH === 22",
-  `WORKDAYS_PER_MONTH was ${WORKDAYS_PER_MONTH}, expected 22`,
+  formatDurationMinutesSeconds(techBe.totalSeconds).includes("1 minute") &&
+    formatDurationMinutesSeconds(techBe.totalSeconds).includes("26 seconds"),
+  "tech duration formatted",
+  formatDurationMinutesSeconds(techBe.totalSeconds),
 );
 
-assert(
-  WEEKS_PER_MONTH === 4.33,
-  "WEEKS_PER_MONTH === 4.33 exactly",
-  `WEEKS_PER_MONTH was ${WEEKS_PER_MONTH}, expected 4.33`,
-);
+const recovery25 = calculateRecoveryScenario(defaults.monthlyTotal, 25);
+assert(approx(recovery25.monthlyLaborValueRecovered, 120.16197916666667), "25% recovered monthly", "");
+assert(approx(recovery25.monthlyNetAfterSubscription, 41.16197916666667), "25% monthly net", "");
+assert(approx(recovery25.annualNetAfterSubscription, 493.94375), "25% annual net", "");
+assert(approx(recovery25.firstYearNetAfterStandardSetup, 343.94375), "25% first year net", "");
+
+const recovery0 = calculateRecoveryScenario(defaults.monthlyTotal, 0);
+assert(recovery0.monthlyNetAfterSubscription === -79, "0% monthly net -79", `${recovery0.monthlyNetAfterSubscription}`);
+assert(recovery0.annualNetAfterSubscription === -948, "0% annual net -948", "");
+assert(recovery0.firstYearNetAfterStandardSetup === -1098, "0% first-year net -1098", "");
 
 assert(
-  STAGEVERIFY_MONTHLY_PRICE === 79,
-  "STAGEVERIFY_MONTHLY_PRICE === 79",
-  `STAGEVERIFY_MONTHLY_PRICE was ${STAGEVERIFY_MONTHLY_PRICE}, expected 79`,
+  formatCalculatorCurrency(480.6479166666667) === "$480.65",
+  "format monthly total $480.65",
+  formatCalculatorCurrency(480.6479166666667),
 );
-
 assert(
-  STAGEVERIFY_ANNUAL_RECURRING === 948,
-  "STAGEVERIFY_ANNUAL_RECURRING === 948",
-  `STAGEVERIFY_ANNUAL_RECURRING was ${STAGEVERIFY_ANNUAL_RECURRING}, expected 948`,
+  formatCalculatorCurrency(-79) === "-$79.00",
+  "format -$79.00",
+  formatCalculatorCurrency(-79),
 );
 
-assert(
-  STAGEVERIFY_FIRST_YEAR_COST === 1098,
-  "STAGEVERIFY_FIRST_YEAR_COST === 1098",
-  `STAGEVERIFY_FIRST_YEAR_COST was ${STAGEVERIFY_FIRST_YEAR_COST}, expected 1098`,
-);
+const exact100 = getMonthlyBreakEvenState(79);
+assert(exact100.state === "exact", "exact 100% state", exact100.state);
 
-assert(
-  STAGEVERIFY_FIRST_YEAR_COST === STAGEVERIFY_ANNUAL_RECURRING + STAGEVERIFY_SETUP_FEE,
-  "first-year cost equals annual recurring + setup",
-  `first-year cost was ${STAGEVERIFY_FIRST_YEAR_COST}, expected ${STAGEVERIFY_ANNUAL_RECURRING + STAGEVERIFY_SETUP_FEE}`,
-);
+const above100 = getMonthlyBreakEvenState(50);
+assert(above100.state === "above", "above 100% state", above100.state);
 
-assert(
-  STAGEVERIFY_SETUP_FEE === 150,
-  "STAGEVERIFY_SETUP_FEE === 150",
-  `STAGEVERIFY_SETUP_FEE was ${STAGEVERIFY_SETUP_FEE}, expected 150`,
-);
+const zeroLabor = getMonthlyBreakEvenState(0);
+assert(zeroLabor.state === "none", "zero labor break-even none", "");
 
-assert(
-  CALCULATOR_DEFAULTS.techMinutesPerDay === 6,
-  "default techMinutesPerDay === 6",
-  `default techMinutesPerDay was ${CALCULATOR_DEFAULTS.techMinutesPerDay}, expected 6`,
-);
+const zeroTech = getTechnicianBreakEvenSeconds(0, 30, 6);
+assert(zeroTech.state === "none", "zero tech count", "");
 
-assert(
-  defaults.techMonthlyHours === 11,
-  "default techMonthlyHours === 11",
-  `default techMonthlyHours was ${defaults.techMonthlyHours}, expected 11`,
-);
+const exceeds = getTechnicianBreakEvenSeconds(5, 30, 1);
+assert(exceeds.state === "exceeds_baseline", "exceeds baseline", exceeds.state);
 
-assert(
-  defaults.techMonthlyCost === 330,
-  "default techMonthlyCost === 330",
-  `default techMonthlyCost was ${defaults.techMonthlyCost}, expected 330`,
-);
+const subSecond = formatDurationMinutesSeconds(0.4);
+assert(subSecond === "less than 1 second", "sub-second duration", subSecond);
 
-assert(
-  approx(defaults.officeMonthlyCost, 36.08333333333333),
-  "default officeMonthlyCost ≈ 36.08333333333333",
-  `default officeMonthlyCost was ${defaults.officeMonthlyCost}, expected ≈ 36.08333333333333`,
-);
-
-assert(
-  approx(defaults.dispatcherMonthlyCost, 46.90833333333333),
-  "default dispatcherMonthlyCost ≈ 46.90833333333333",
-  `default dispatcherMonthlyCost was ${defaults.dispatcherMonthlyCost}, expected ≈ 46.90833333333333`,
-);
-
-assert(
-  approx(defaults.managerMonthlyCost, 67.65625),
-  "default managerMonthlyCost ≈ 67.65625",
-  `default managerMonthlyCost was ${defaults.managerMonthlyCost}, expected ≈ 67.65625`,
-);
-
-assert(
-  approx(defaults.monthlyTotal, 480.6479166666667),
-  "default monthlyTotal ≈ 480.6479166666667",
-  `default monthlyTotal was ${defaults.monthlyTotal}, expected ≈ 480.6479166666667`,
-);
-
-assert(
-  approx(defaults.annualTotal, 5767.775),
-  "default annualTotal ≈ 5767.775",
-  `default annualTotal was ${defaults.annualTotal}, expected ≈ 5767.775`,
-);
-
-assert(
-  approx(defaults.monthlySavingsCeiling, 401.6479166666667),
-  "default monthlySavingsCeiling ≈ 401.6479166666667",
-  `default monthlySavingsCeiling was ${defaults.monthlySavingsCeiling}, expected ≈ 401.6479166666667`,
-);
-
-assert(
-  approx(defaults.annualSavingsCeiling, 4669.775),
-  "default annualSavingsCeiling ≈ 4669.775",
-  `default annualSavingsCeiling was ${defaults.annualSavingsCeiling}, expected ≈ 4669.775`,
-);
-
-assert(
-  approx(defaults.monthlySavingsCeiling, Math.max(0, defaults.monthlyTotal - 79)),
-  "monthlySavingsCeiling follows Math.max(0, monthlyTotal - 79)",
-  `monthlySavingsCeiling was ${defaults.monthlySavingsCeiling}, expected Math.max(0, ${defaults.monthlyTotal} - 79)`,
-);
-
-assert(
-  approx(defaults.annualSavingsCeiling, Math.max(0, defaults.annualTotal - 1098)),
-  "annualSavingsCeiling follows Math.max(0, annualTotal - 1098)",
-  `annualSavingsCeiling was ${defaults.annualSavingsCeiling}, expected Math.max(0, ${defaults.annualTotal} - 1098)`,
-);
-
-const belowSubscription = calculateMaterialProcessCost({
-  ...CALCULATOR_DEFAULTS,
-  technicians: 1,
-  techMinutesPerDay: 1,
-  officeMinutesPerWeek: 0,
-  dispatcherMinutesPerWeek: 0,
-  managerMinutesPerWeek: 0,
+const parsedInvalid = parseCalculatorInputs({
+  technicians: "4.5",
+  techWage: "30",
+  techMinutesPerDay: "6",
+  officeWage: "25",
+  officeMinutesPerWeek: "20",
+  dispatcherWage: "32.5",
+  dispatcherMinutesPerWeek: "20",
+  managerWage: "37.5",
+  managerMinutesPerWeek: "25",
 });
-assert(
-  belowSubscription.monthlyTotal < STAGEVERIFY_MONTHLY_PRICE,
-  "below-subscription fixture has monthlyTotal < 79",
-  `below-subscription monthlyTotal was ${belowSubscription.monthlyTotal}, expected < 79`,
-);
-assert(
-  belowSubscription.monthlySavingsCeiling === 0,
-  "below-subscription fixture monthlySavingsCeiling === 0",
-  `below-subscription monthlySavingsCeiling was ${belowSubscription.monthlySavingsCeiling}, expected 0`,
-);
-assert(
-  belowSubscription.monthlyWagesBelowSubscription === true,
-  "below-subscription fixture monthlyWagesBelowSubscription === true",
-  `below-subscription monthlyWagesBelowSubscription was ${belowSubscription.monthlyWagesBelowSubscription}, expected true`,
-);
-assert(
-  belowSubscription.annualSavingsCeiling === 0,
-  "below-subscription fixture annualSavingsCeiling === 0",
-  `below-subscription annualSavingsCeiling was ${belowSubscription.annualSavingsCeiling}, expected 0`,
-);
+assert(!parsedInvalid.allValid, "fractional technicians invalid", "");
 
-const defaultsFinite = Object.values(defaults)
-  .filter((value) => typeof value !== "boolean")
-  .every((value) => Number.isFinite(value));
-assert(
-  defaultsFinite,
-  "default calculator results are all finite",
-  "default calculator results contain non-finite values",
-);
+assert(parseCalculatorField("", "techWage").valid === false, "empty invalid", "");
+assert(parseCalculatorField("-1", "techWage").valid === false, "negative invalid", "");
+assert(parseCalculatorField("0", "techWage").valid === true, "zero valid", "");
 
-assert(
-  formatCurrency(0, { minimumFractionDigits: 0 }) === "$0",
-  "formatCurrency(0, { minimumFractionDigits: 0 }) renders $0",
-  `formatCurrency zero ceiling was "${formatCurrency(0, { minimumFractionDigits: 0 })}", expected "$0"`,
-);
-
-assert(
-  formatCurrency(401.6479166666667) === "$402",
-  "formatCurrency unchanged for nonzero ceiling values",
-  `formatCurrency(401.6479166666667) was "${formatCurrency(401.6479166666667)}", expected "$402"`,
-);
-
-const wageSum =
-  defaults.techMonthlyCost +
-  defaults.officeMonthlyCost +
-  defaults.dispatcherMonthlyCost +
-  defaults.managerMonthlyCost;
-assert(
-  approx(defaults.monthlyTotal, wageSum),
-  "monthlyTotal is sum of technician, office/admin, dispatcher, and manager wage costs",
-  `monthlyTotal was ${defaults.monthlyTotal}, expected ${wageSum}`,
-);
-
-const doubled = calculateMaterialProcessCost({
-  ...CALCULATOR_DEFAULTS,
-  technicians: 10,
+const negativeInputs = calculateMaterialProcessCost({
+  technicians: -5,
+  techWage: NaN,
 });
-assert(
-  doubled.techMonthlyHours === 22,
-  "Doubling technicians from 5 to 10 doubles technician hours to 22",
-  `Doubled tech hours was ${doubled.techMonthlyHours}, expected 22`,
-);
+const negativeFinite = Object.values(negativeInputs).every((v) => Number.isFinite(v));
+assert(negativeFinite, "sanitize prevents NaN", "");
 
-assert(
-  !("reductionPercent" in CALCULATOR_DEFAULTS),
-  "CALCULATOR_DEFAULTS does not contain reductionPercent",
-  "CALCULATOR_DEFAULTS still contains reductionPercent",
-);
-
-assert(
-  !("monthlyLaborSaved" in defaults),
-  "calculator results do not contain monthlyLaborSaved",
-  "calculator results still contain monthlyLaborSaved",
-);
-
-assert(
-  !("annualLaborSaved" in defaults),
-  "calculator results do not contain annualLaborSaved",
-  "calculator results still contain annualLaborSaved",
-);
-
-assert(
-  !("breakEvenReductionPercent" in defaults),
-  "calculator results do not contain breakEvenReductionPercent",
-  "calculator results still contain breakEvenReductionPercent",
-);
+assert(!("monthlySavingsCeiling" in defaults), "no monthlySavingsCeiling", "");
 
 const techOnlyDoublingBase = {
   ...CALCULATOR_DEFAULTS,
@@ -257,232 +154,39 @@ const techOnlyDoublingBase = {
   dispatcherMinutesPerWeek: 0,
   managerMinutesPerWeek: 0,
 };
-
-const techOnlyFive = calculateMaterialProcessCost({
-  ...techOnlyDoublingBase,
-  technicians: 5,
-});
-const techOnlyTen = calculateMaterialProcessCost({
-  ...techOnlyDoublingBase,
-  technicians: 10,
-});
-assert(
-  approx(techOnlyTen.monthlyTotal, techOnlyFive.monthlyTotal * 2),
-  "tech-only fixture: doubling technicians doubles monthlyTotal",
-  `tech-only monthlyTotal was ${techOnlyTen.monthlyTotal}, expected ${techOnlyFive.monthlyTotal * 2}`,
-);
-assert(
-  approx(techOnlyTen.annualTotal, techOnlyFive.annualTotal * 2),
-  "tech-only fixture: doubling technicians doubles annualTotal",
-  `tech-only annualTotal was ${techOnlyTen.annualTotal}, expected ${techOnlyFive.annualTotal * 2}`,
-);
-
-const negativeInputs = calculateMaterialProcessCost({
-  ...CALCULATOR_DEFAULTS,
-  technicians: -5,
-  techWage: NaN,
-  officeWage: Infinity,
-});
-const negativeFinite = Object.values(negativeInputs)
-  .filter((value) => typeof value !== "boolean")
-  .every((value) => Number.isFinite(value));
-assert(
-  negativeFinite,
-  "Negative/non-finite inputs cannot produce NaN or Infinity",
-  "Negative/non-finite inputs produced invalid values",
-);
-
-assert(
-  !("incidentsPerMonth" in CALCULATOR_DEFAULTS),
-  "CALCULATOR_DEFAULTS does not contain incidentsPerMonth",
-  "CALCULATOR_DEFAULTS still contains incidentsPerMonth",
-);
-
-assert(
-  !("minutesPerIncident" in CALCULATOR_DEFAULTS),
-  "CALCULATOR_DEFAULTS does not contain minutesPerIncident",
-  "CALCULATOR_DEFAULTS still contains minutesPerIncident",
-);
-
-assert(
-  !("incidentMonthlyCost" in defaults),
-  "calculator results do not contain incidentMonthlyCost",
-  "calculator results still contain incidentMonthlyCost",
-);
-
-assert(
-  !("techAnnualHours" in defaults),
-  "calculator results do not contain techAnnualHours",
-  "calculator results still contain techAnnualHours",
-);
-
-assert(
-  !("monthlyDifference" in defaults),
-  "calculator results do not contain monthlyDifference",
-  "calculator results still contain monthlyDifference",
-);
-
-assert(
-  sanitizeNumber(-1) === 0 && sanitizeNumber(NaN) === 0 && sanitizeNumber(Infinity) === 0,
-  "sanitizeNumber: negative / NaN / non-finite → 0",
-  "sanitizeNumber did not normalize invalid inputs to 0",
-);
-
-/** Inputs that yield an exact monthlyTotal of 555 (tech-only). */
-const exact555Base = {
-  technicians: 1,
-  techMinutesPerDay: 60,
-  techWage: 555 / 22,
-  officeWage: 0,
-  officeMinutesPerWeek: 0,
-  dispatcherWage: 0,
-  dispatcherMinutesPerWeek: 0,
-  managerWage: 0,
-  managerMinutesPerWeek: 0,
-};
-
-const at555 = calculateMaterialProcessCost(exact555Base);
-assert(
-  at555.monthlyTotal === 555,
-  "exact555 monthlyTotal === 555",
-  `exact555 monthlyTotal was ${at555.monthlyTotal}, expected 555`,
-);
-assert(
-  at555.annualTotal === 6660,
-  "exact555 annualTotal === 6660",
-  `exact555 annualTotal was ${at555.annualTotal}, expected 6660`,
-);
-
-const zeroTotal = calculateMaterialProcessCost({
-  ...CALCULATOR_DEFAULTS,
-  technicians: 0,
-  techMinutesPerDay: 0,
-  officeMinutesPerWeek: 0,
-  dispatcherMinutesPerWeek: 0,
-  managerMinutesPerWeek: 0,
-});
-assert(
-  zeroTotal.monthlyTotal === 0,
-  "zero inputs → monthlyTotal === 0",
-  `monthlyTotal was ${zeroTotal.monthlyTotal}, expected 0`,
-);
-const zeroFinite = Object.entries(zeroTotal)
-  .filter(([, value]) => value !== null && typeof value !== "boolean")
-  .every(([, value]) => Number.isFinite(value));
-assert(
-  zeroFinite,
-  "zero monthlyTotal does not produce NaN or Infinity",
-  "zero monthlyTotal produced invalid values",
-);
+const techOnlyFive = calculateMaterialProcessCost({ ...techOnlyDoublingBase, technicians: 5 });
+const techOnlyTen = calculateMaterialProcessCost({ ...techOnlyDoublingBase, technicians: 10 });
+assert(approx(techOnlyTen.monthlyTotal, techOnlyFive.monthlyTotal * 2), "linearity monthly", "");
+assert(approx(techOnlyTen.annualTotal, techOnlyFive.annualTotal * 2), "linearity annual", "");
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const calcSource = readFileSync(
   join(__dirname, "../src/components/sections/CostCalculator.astro"),
   "utf8",
 );
-const siteSource = readFileSync(join(__dirname, "../src/data/site.ts"), "utf8");
 
-const requiredCalcSourceLabels = [
-  "Monthly technician hours hunting parts",
-  "Monthly technician wages hunting parts",
-  "Monthly office/admin wages receiving deliveries",
-  "Minutes receiving or sorting deliveries per week",
-  "Monthly dispatcher wages checking material",
-  "Monthly manager wages receiving or sorting",
-  "Estimated monthly wages out the door",
-  "Estimated annual wages out the door",
-  "Monthly recurring subscription",
-  "Annual recurring subscription",
-  "setupCalculatorLabel",
-  "First-year StageVerify cost",
-  'data-calc-group="current-process"',
-  'data-calc-group="stageverify-cost"',
-  "data-calc-context-note",
-  'data-calc-out="monthlyTotal"',
-  'data-calc-out="annualTotal"',
-  "/month",
-  "/year",
-];
-for (const label of requiredCalcSourceLabels) {
-  assert(
-    calcSource.includes(label),
-    `CostCalculator.astro contains: ${label}`,
-    `CostCalculator.astro missing: ${label}`,
-  );
-}
-
-assert(
-  siteSource.includes("One-time setup (NE WI on-site or nationwide remote kit)"),
-  "site.ts contains calculator setup label",
-  "site.ts missing calculator setup label",
-);
-
-const absentCeilingPatterns = [
-  "MOST YOU COULD KEEP",
-  'data-calc-group="potential-savings-ceiling"',
-  "monthlySavingsCeiling",
-  "annualSavingsCeiling",
-  "It is a ceiling, not a forecast",
-  "data-calc-below-monthly",
-];
-for (const pattern of absentCeilingPatterns) {
-  assert(
-    !calcSource.includes(pattern),
-    `CostCalculator.astro absent ceiling: ${pattern}`,
-    `CostCalculator.astro still contains ceiling artifact: ${pattern}`,
-  );
-}
-
-const absentOpportunityPatterns = [
-  "POTENTIAL SAVINGS OPPORTUNITY",
-  'data-calc-group="potential-savings-opportunity"',
-  "data-calc-opportunity",
-  "Up to",
-];
-for (const pattern of absentOpportunityPatterns) {
-  assert(
-    !calcSource.includes(pattern),
-    `CostCalculator.astro absent: ${pattern}`,
-    `CostCalculator.astro still contains: ${pattern}`,
-  );
-}
-
-const absentReductionPatterns = [
-  'type="radio"',
-  'role="radiogroup"',
-  'name="reductionPercent"',
-  "What if you reduced",
-  "less wasted time",
-  "Potential labor savings",
-  "monthlyLaborSaved",
-  "annualLaborSaved",
-];
-for (const pattern of absentReductionPatterns) {
-  assert(
-    !calcSource.includes(pattern),
-    `CostCalculator.astro absent: ${pattern}`,
-    `CostCalculator.astro still contains: ${pattern}`,
-  );
-}
-
-const absentCalcSourcePatterns = [
-  "Total monthly direct wage cost",
-  "Total annual direct wage cost",
-  "Selected reduction scenario",
-  "Potential monthly labor saved",
-  "Potential annual labor saved",
-  "Approx. reduction needed to cover $199/month",
-  "data-calc-break-even",
+const requiredCalcLabels = [
+  "sectionCopy.costCalculator.title",
+  "sectionCopy.costCalculator.recoveryScenarioLabel",
+  "sectionCopy.costCalculator.resetLabel",
+  "Estimated monthly labor cost",
+  "Estimated monthly labor hours",
+  "Monthly subscription break-even",
   'data-calc-group="break-even"',
-  'data-calc-group="selected-reduction"',
-  "breakEvenRounded",
+  "calc-recovery-percent",
 ];
-for (const pattern of absentCalcSourcePatterns) {
-  assert(
-    !calcSource.includes(pattern),
-    `CostCalculator.astro absent: ${pattern}`,
-    `CostCalculator.astro still contains: ${pattern}`,
-  );
+for (const label of requiredCalcLabels) {
+  assert(calcSource.includes(label), `CostCalculator contains ${label}`, `missing ${label}`);
+}
+
+const absentPatterns = [
+  "monthlySavingsCeiling",
+  "<details",
+  "POTENTIAL SAVINGS CEILING",
+  'name="reductionPercent"',
+];
+for (const pattern of absentPatterns) {
+  assert(!calcSource.includes(pattern), `absent ${pattern}`, `still has ${pattern}`);
 }
 
 console.log(`\nResults: ${passes.length} passed, ${failures.length} failed`);

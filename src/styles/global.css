@@ -18,13 +18,24 @@ html {
   scroll-behavior: smooth;
 }
 
-section[id] {
-  scroll-margin-top: 4.75rem;
+:root {
+  --sv-anchor-offset: 4.75rem;
 }
 
 @media (min-width: 768px) {
-  section[id] {
-    scroll-margin-top: 5.5rem;
+  :root {
+    --sv-anchor-offset: 5.5rem;
+  }
+}
+
+section[id],
+[id].scroll-mt-\[var\(--sv-anchor-offset\,4\.75rem\)\] {
+  scroll-margin-top: var(--sv-anchor-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 
