@@ -299,13 +299,6 @@ export const pricingIncludes = [
   "Cancel anytime",
 ] as const;
 
-export const readinessProgressionStates = [
-  { key: "delivered", label: "Delivered", note: "Item receipt confirmed" },
-  { key: "partial", label: "Partially received", note: "Current snapshot" },
-  { key: "ready", label: "Ready for pickup", note: "When all required parts arrive" },
-  { key: "picked", label: "Picked up", note: "After technician confirms" },
-] as const;
-
 export const readinessExampleCards = [
   {
     trade: "HVAC",
@@ -315,7 +308,6 @@ export const readinessExampleCards = [
       { label: "Contactor", status: "received" as const },
       { label: "Filter-drier", status: "backordered" as const },
     ],
-    currentProgressionKey: "partial" as const,
     pickupStatus: "Not ready for pickup",
     supporting:
       "Compressor and contactor are received; the filter-drier is still backordered. Dispatch sees the job is not ready — ready for pickup and picked up are later states once the remaining part arrives and the technician confirms pickup.",

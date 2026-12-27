@@ -1,11 +1,7 @@
 ---
 import SectionShell from "../ui/SectionShell.astro";
 import SectionHeader from "../ui/SectionHeader.astro";
-import {
-  readinessExampleCards,
-  readinessProgressionStates,
-  sectionCopy,
-} from "../../data/site";
+import { readinessExampleCards, sectionCopy } from "../../data/site";
 
 const statusSymbol = (status: "received" | "backordered") =>
   status === "received" ? "✓" : "○";
@@ -32,39 +28,12 @@ const statusSymbol = (status: "received" | "backordered") =>
             {example.job}
           </h3>
 
-          <ol class="mt-5 grid gap-2 sm:grid-cols-2" aria-label="Job readiness progression">
-            {readinessProgressionStates.map((state) => {
-              const isCurrent = state.key === example.currentProgressionKey;
-              return (
-                <li
-                  class:list={[
-                    "flex items-start gap-2 rounded-lg border px-2.5 py-2 text-xs",
-                    isCurrent
-                      ? "border-amber-500/40 bg-amber-500/10 font-semibold text-amber-950"
-                      : "border-sv-border-light bg-steel/30 text-gray-text",
-                  ]}
-                >
-                  <span class="mt-0.5 shrink-0" aria-hidden="true">
-                    {state.key === "delivered" && "📦"}
-                    {state.key === "partial" && "◐"}
-                    {state.key === "ready" && "✓"}
-                    {state.key === "picked" && "↗"}
-                  </span>
-                  <span>
-                    <span class="block text-navy">{state.label}</span>
-                    <span class="block text-[11px] font-normal opacity-80">{state.note}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-
           <p class="mt-4 text-xs font-semibold uppercase tracking-wide text-gray-muted">
             Required material (current receipt)
           </p>
-          <ul class="mt-2 space-y-1.5 text-sm text-gray-text">
+          <ul class="mt-2 space-y-1.5 text-sm text-gray-text" data-readiness-items>
             {example.materials.map((item) => (
-              <li class="flex gap-2">
+              <li class="flex gap-2" data-readiness-item={item.status}>
                 <span
                   class:list={[
                     "shrink-0 font-semibold tabular-nums",
@@ -74,7 +43,7 @@ const statusSymbol = (status: "received" | "backordered") =>
                 >
                   {statusSymbol(item.status)}
                 </span>
-                <span>
+                <span data-readiness-item-label>
                   {item.label}
                   {item.status === "backordered" ? " — backordered" : " — received"}
                 </span>
@@ -83,7 +52,13 @@ const statusSymbol = (status: "received" | "backordered") =>
           </ul>
 
           <p
-            class="mt-4 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-center text-[11px] font-bold uppercase tracking-wide text-amber-900"
+            class="mt-4 text-xs font-semibold uppercase tracking-wide text-gray-muted"
+            data-readiness-job-label
+          >
+            Job readiness
+          </p>
+          <p
+            class="mt-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-center text-[11px] font-bold uppercase tracking-wide text-amber-900"
             data-readiness-status
           >
             {example.pickupStatus}

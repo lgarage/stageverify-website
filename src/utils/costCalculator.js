@@ -219,6 +219,25 @@ export function getMonthlyBreakEvenState(monthlyLaborCost) {
 }
 
 /**
+ * @param {number} monthlyLaborCost
+ */
+export function formatMonthlyBreakEvenMessage(monthlyLaborCost) {
+  const state = getMonthlyBreakEvenState(monthlyLaborCost);
+  if (state.state === "none") {
+    return "Enter a positive estimated monthly labor cost to see monthly subscription break-even.";
+  }
+  if (state.state === "above") {
+    const laborFormatted = formatCalculatorCurrency(monthlyLaborCost);
+    const subFormatted = formatCalculatorCurrency(STAGEVERIFY_MONTHLY_PRICE);
+    return `Even recovering all ${laborFormatted} of your entered monthly labor would not cover the ${subFormatted} monthly subscription. Break-even would require recovering ${formatBreakEvenPercent(state.percent)} of your entered monthly labor.`;
+  }
+  if (state.state === "exact") {
+    return "Recovering all of your estimated material-handling labor cost would be required to cover the monthly subscription.";
+  }
+  return `StageVerify would need to recover ${formatBreakEvenPercent(state.percent)} of your estimated material-handling labor cost to cover the monthly subscription.`;
+}
+
+/**
  * @param {number} technicians
  * @param {number} techWage
  * @param {number} enteredDailyMinutes

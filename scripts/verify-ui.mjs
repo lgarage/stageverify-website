@@ -12,6 +12,7 @@ import {
   calculateMaterialProcessCost,
   formatCalculatorCurrency,
   formatCurrency,
+  formatMonthlyBreakEvenMessage,
 } from "../src/utils/costCalculator.js";
 
 const baseUrl =
@@ -236,6 +237,11 @@ const foundingPilotHeadline = "Free 60-day Founding Shop Pilot";
 const demoEyebrow = "Get started";
 const demoTitle = "Free 60-day Founding Shop Pilot or request a demo";
 const demoPilotSubmit = "Apply for Founding Shop Pilot";
+const pilotMailtoSubject =
+  "mailto:info@stageverify.com?subject=StageVerify%20Founding%20Shop%20Pilot%20application";
+const techOnlyBreakEvenAboveCopy = formatMonthlyBreakEvenMessage(55);
+const techOnlyExceedsBaselineCopy =
+  "The entered technician time alone cannot cover the monthly subscription.";
 const demoSubcopy =
   "Choose whether you are applying for the Northeast Wisconsin pilot or requesting a nationwide demo walkthrough.";
 const demoMessagePlaceholder = "Shop size, trades, or workflow notes (optional)";
@@ -826,6 +832,10 @@ async function checkCalculatorDefaults(page, name) {
     pass(`[${name}] Recovery slider present`);
   else fail(`[${name}] Missing recovery slider`);
 
+  if ((await page.locator("#cost-calculator [data-pilot-cta]").count()) > 0)
+    pass(`[${name}] Calculator pilot CTA has data-pilot-cta`);
+  else fail(`[${name}] Missing #cost-calculator [data-pilot-cta]`);
+
   if ((await page.locator("#cost-calculator input[type='radio']").count()) === 0)
     pass(`[${name}] No radio inputs in calculator`);
   else fail(`[${name}] Calculator still has radio inputs`);
@@ -1052,6 +1062,39 @@ async function checkCalculatorDefaults(page, name) {
   if (resetMonthly.includes("$480.65"))
     pass(`[${name}] Reset restores defaults`);
   else fail(`[${name}] Reset monthly total expected $480.65, got "${resetMonthly}"`);
+
+  await page.locator("#calc-technicians").fill("1");
+  await page.locator("#calc-tech-wage").fill("30");
+  await page.locator("#calc-tech-minutes").fill("5");
+  await page.locator("#calc-office-minutes").fill("0");
+  await page.locator("#calc-dispatcher-minutes").fill("0");
+  await page.locator("#calc-manager-minutes").fill("0");
+  await page.locator("#calc-tech-minutes").dispatchEvent("input");
+  await page.waitForTimeout(120);
+
+  const oneTechMonthlyTotal = normalizeCalcText((await monthlyTotalOut.textContent()) ?? "");
+  if (oneTechMonthlyTotal.includes("$55.00"))
+    pass(`[${name}] One tech at 5 min/day: monthly labor $55.00`);
+  else fail(`[${name}] Expected monthly labor $55.00, got "${oneTechMonthlyTotal}"`);
+
+  const breakEvenOut = page.locator('[data-calc-out="breakEvenMessage"]');
+  const techBreakEvenOut = page.locator('[data-calc-out="techBreakEvenMessage"]');
+  const breakEvenText = normalizeCalcText((await breakEvenOut.textContent()) ?? "");
+  const techBreakEvenText = normalizeCalcText((await techBreakEvenOut.textContent()) ?? "");
+
+  if (breakEvenText === normalizeCalcText(techOnlyBreakEvenAboveCopy))
+    pass(`[${name}] Above-100% break-even copy matches shared formatter`);
+  else
+    fail(
+      `[${name}] Above-100% break-even mismatch. Expected "${techOnlyBreakEvenAboveCopy}", got "${breakEvenText}"`,
+    );
+
+  if (techBreakEvenText === normalizeCalcText(techOnlyExceedsBaselineCopy))
+    pass(`[${name}] Tech-only exceeds-baseline break-even copy present`);
+  else
+    fail(
+      `[${name}] Tech break-even expected "${techOnlyExceedsBaselineCopy}", got "${techBreakEvenText}"`,
+    );
 }
 
 async function checkContentAssertions(page, name) {
@@ -1154,6 +1197,37 @@ async function checkContentAssertions(page, name) {
     if (readinessBody.includes(text))
       pass(`[${name}] Readiness example content: ${text}`);
     else fail(`[${name}] Missing readiness example content: ${text}`);
+  }
+
+  const itemLabels = await readinessSection
+    .locator("[data-readiness-item-label]")
+    .allTextContents();
+  const expectedItemLines = [
+    "Compressor — received",
+    "Contactor — received",
+    "Filter-drier — backordered",
+  ];
+  for (const line of expectedItemLines) {
+    const found = itemLabels.some((text) => text.replace(/\s+/g, " ").trim() === line);
+    if (found) pass(`[${name}] Readiness item line: ${line}`);
+    else fail(`[${name}] Missing readiness item line "${line}" (got ${JSON.stringify(itemLabels)})`);
+  }
+
+  if ((await readinessSection.locator("[data-readiness-job-label]").count()) === 1)
+    pass(`[${name}] Job readiness label separate from item receipt`);
+  else fail(`[${name}] Missing separate job readiness label`);
+
+  const removedProgressionPhrases = [
+    "Job readiness progression",
+    "Partially received",
+    "Delivered",
+    "Ready for pickup",
+    "Picked up",
+  ];
+  for (const phrase of removedProgressionPhrases) {
+    if (!readinessBody.includes(phrase))
+      pass(`[${name}] Readiness progression absent: ${phrase}`);
+    else fail(`[${name}] Old readiness progression still present: ${phrase}`);
   }
 
   const primaryCapabilityCount = await page.locator("[data-primary-capability]").count();
@@ -1400,6 +1474,79 @@ async function checkSectionOrder(page, name) {
     else
       fail(
         `[${name}] Section order violation: #${tops[i - 1].id} (${tops[i - 1].top}) not before #${tops[i].id} (${tops[i].top})`,
+      );
+  }
+}
+
+async function checkCalculatorPilotCtaReselectsPilot(page, name) {
+  if (name !== "mobile" && name !== "desktop") return;
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.locator("[data-pilot-cta]").first().click();
+  await page.waitForFunction(() => window.location.hash === "#demo-pilot", null, {
+    timeout: 5000,
+  });
+  pass(`[${name}] Hero pilot CTA navigates to #demo-pilot`);
+
+  const pilotRadio = page.locator("[data-request-type-pilot]");
+  const demoRadio = page.locator("[data-request-type-demo]");
+  if (await pilotRadio.isChecked()) pass(`[${name}] Pilot selected after hero CTA`);
+  else fail(`[${name}] Pilot should be selected after hero CTA`);
+
+  await demoRadio.click();
+  await page.waitForTimeout(100);
+  if (await demoRadio.isChecked()) pass(`[${name}] Demo selected via radio`);
+  else fail(`[${name}] Demo radio should be checked`);
+
+  const hashAfterDemo = await page.evaluate(() => window.location.hash);
+  if (hashAfterDemo === "#demo-pilot")
+    pass(`[${name}] Hash remains #demo-pilot after choosing Demo`);
+  else fail(`[${name}] Hash after Demo select was "${hashAfterDemo}", expected #demo-pilot`);
+
+  const calloutHidden = await page
+    .locator("[data-founding-pilot-callout]")
+    .isHidden()
+    .catch(() => false);
+  if (calloutHidden) pass(`[${name}] Pilot callout hidden while Demo selected`);
+  else fail(`[${name}] Pilot callout should be hidden while Demo selected`);
+
+  const calcPilotCta = page.locator("#cost-calculator [data-pilot-cta]");
+  await calcPilotCta.scrollIntoViewIfNeeded();
+  await calcPilotCta.click();
+  await page.waitForTimeout(150);
+
+  if (await pilotRadio.isChecked()) pass(`[${name}] Calculator CTA reselects Pilot`);
+  else fail(`[${name}] Pilot radio should be checked after calculator CTA`);
+
+  if (!(await demoRadio.isChecked())) pass(`[${name}] Demo unchecked after calculator CTA`);
+  else fail(`[${name}] Demo radio should be unchecked after calculator CTA`);
+
+  const calloutVisible = await page
+    .locator("[data-founding-pilot-callout]")
+    .isVisible()
+    .catch(() => false);
+  if (calloutVisible) pass(`[${name}] Pilot content visible after calculator CTA`);
+  else fail(`[${name}] Pilot callout should be visible after calculator CTA`);
+
+  const fallbackMailto = page.locator("[data-demo-mailto]");
+  if ((await fallbackMailto.count()) > 0) {
+    const href = await fallbackMailto.getAttribute("href");
+    if (href === pilotMailtoSubject)
+      pass(`[${name}] Mailto subject returns to Founding Shop Pilot application`);
+    else
+      fail(
+        `[${name}] Mailto href after calculator CTA was "${href}", expected pilot subject`,
+      );
+  }
+
+  const submitBtn = page.locator("[data-demo-submit]");
+  if ((await submitBtn.count()) > 0) {
+    const submitText = (await submitBtn.textContent())?.trim();
+    if (submitText === demoPilotSubmit)
+      pass(`[${name}] Submit label returns to Pilot after calculator CTA`);
+    else
+      fail(
+        `[${name}] Submit label after calculator CTA was "${submitText}", expected "${demoPilotSubmit}"`,
       );
   }
 }
@@ -1995,6 +2142,7 @@ async function checkViewport(browser, { name, width, height, full = false }) {
     await checkContentAssertions(page, name);
     await checkCalculatorDefaults(page, name);
     await checkDemoSection(page, name);
+    if (full) await checkCalculatorPilotCtaReselectsPilot(page, name);
   } finally {
     await context.close();
   }

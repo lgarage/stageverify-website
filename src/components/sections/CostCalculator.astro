@@ -11,11 +11,10 @@ import {
   STAGEVERIFY_MONTHLY_PRICE,
   STAGEVERIFY_SETUP_FEE,
   calculateFullCalculatorResults,
-  formatBreakEvenPercent,
   formatCalculatorCurrency,
   formatDurationMinutesSeconds,
   formatHours,
-  getMonthlyBreakEvenState,
+  formatMonthlyBreakEvenMessage,
   getTechnicianBreakEvenSeconds,
 } from "../../utils/costCalculator.js";
 
@@ -23,20 +22,6 @@ const initial = calculateFullCalculatorResults(
   CALCULATOR_DEFAULTS,
   DEFAULT_RECOVERY_PERCENT,
 );
-
-function breakEvenMessage(monthlyTotal) {
-  const state = getMonthlyBreakEvenState(monthlyTotal);
-  if (state.state === "none") {
-    return "Enter a positive estimated monthly labor cost to see monthly subscription break-even.";
-  }
-  if (state.state === "above") {
-    return `Even recovering 100% of your entered labor (${formatBreakEvenPercent(state.percent)}) would not cover the monthly subscription.`;
-  }
-  if (state.state === "exact") {
-    return "Recovering all of your estimated material-handling labor cost would be required to cover the monthly subscription.";
-  }
-  return `StageVerify would need to recover ${formatBreakEvenPercent(state.percent)} of your estimated material-handling labor cost to cover the monthly subscription.`;
-}
 
 function techBreakEvenMessage(inputs, monthlyContext) {
   const tech = getTechnicianBreakEvenSeconds(
@@ -53,7 +38,7 @@ function techBreakEvenMessage(inputs, monthlyContext) {
   return `Each technician would need to save about ${formatDurationMinutesSeconds(tech.totalSeconds)} per workday to cover the monthly subscription, without counting office savings.`;
 }
 
-const breakEvenInitial = breakEvenMessage(initial.monthlyTotal);
+const breakEvenInitial = formatMonthlyBreakEvenMessage(initial.monthlyTotal);
 const techBreakEvenInitial = techBreakEvenMessage(CALCULATOR_DEFAULTS, initial);
 
 const techFields = [
@@ -390,7 +375,13 @@ const calculatorDisclaimer = `${sectionCopy.costCalculator.disclaimer} ${section
         </p>
 
         <div class="mt-6">
-          <Button href="#demo-pilot" variant="primary" size="lg" class="w-full justify-center">
+          <Button
+            href="#demo-pilot"
+            variant="primary"
+            size="lg"
+            class="w-full justify-center"
+            data-pilot-cta
+          >
             {sectionCopy.costCalculator.pilotCta}
           </Button>
         </div>
@@ -405,11 +396,10 @@ const calculatorDisclaimer = `${sectionCopy.costCalculator.disclaimer} ${section
     DEFAULT_RECOVERY_PERCENT,
     STAGEVERIFY_FIRST_YEAR_COST,
     calculateFullCalculatorResults,
-    formatBreakEvenPercent,
     formatCalculatorCurrency,
     formatDurationMinutesSeconds,
     formatHours,
-    getMonthlyBreakEvenState,
+    formatMonthlyBreakEvenMessage,
     getTechnicianBreakEvenSeconds,
     parseCalculatorInputs,
   } from "../../utils/costCalculator.js";
@@ -422,20 +412,6 @@ const calculatorDisclaimer = `${sectionCopy.costCalculator.disclaimer} ${section
   /** @type {Partial<typeof CALCULATOR_DEFAULTS> | null} */
   let lastValidValues = { ...CALCULATOR_DEFAULTS };
   let lastValidRecovery = DEFAULT_RECOVERY_PERCENT;
-
-  function breakEvenMessage(monthlyTotal) {
-    const state = getMonthlyBreakEvenState(monthlyTotal);
-    if (state.state === "none") {
-      return "Enter a positive estimated monthly labor cost to see monthly subscription break-even.";
-    }
-    if (state.state === "above") {
-      return `Even recovering 100% of your entered labor (${formatBreakEvenPercent(state.percent)}) would not cover the monthly subscription.`;
-    }
-    if (state.state === "exact") {
-      return "Recovering all of your estimated material-handling labor cost would be required to cover the monthly subscription.";
-    }
-    return `StageVerify would need to recover ${formatBreakEvenPercent(state.percent)} of your estimated material-handling labor cost to cover the monthly subscription.`;
-  }
 
   function techBreakEvenMessage(values) {
     const tech = getTechnicianBreakEvenSeconds(
@@ -486,7 +462,7 @@ const calculatorDisclaimer = `${sectionCopy.costCalculator.disclaimer} ${section
         return;
       }
       if (key === "breakEvenMessage") {
-        node.textContent = breakEvenMessage(result.monthlyTotal);
+        node.textContent = formatMonthlyBreakEvenMessage(result.monthlyTotal);
         return;
       }
       if (key === "techBreakEvenMessage") {

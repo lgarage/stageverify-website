@@ -19,6 +19,7 @@ import {
   calculateRecoveryScenario,
   formatBreakEvenPercent,
   formatCalculatorCurrency,
+  formatMonthlyBreakEvenMessage,
   formatDurationMinutesSeconds,
   getMonthlyBreakEvenState,
   getTechnicianBreakEvenSeconds,
@@ -110,6 +111,30 @@ assert(exact100.state === "exact", "exact 100% state", exact100.state);
 const above100 = getMonthlyBreakEvenState(50);
 assert(above100.state === "above", "above 100% state", above100.state);
 
+const techOnlyOne = calculateMaterialProcessCost({
+  technicians: 1,
+  techWage: 30,
+  techMinutesPerDay: 5,
+  officeWage: 25,
+  officeMinutesPerWeek: 0,
+  dispatcherWage: 32.5,
+  dispatcherMinutesPerWeek: 0,
+  managerWage: 37.5,
+  managerMinutesPerWeek: 0,
+});
+assert(
+  formatCalculatorCurrency(techOnlyOne.monthlyTotal) === "$55.00",
+  "one tech 5 min/day monthly $55.00",
+  formatCalculatorCurrency(techOnlyOne.monthlyTotal),
+);
+const above55Message = formatMonthlyBreakEvenMessage(techOnlyOne.monthlyTotal);
+assert(
+  above55Message ===
+    "Even recovering all $55.00 of your entered monthly labor would not cover the $79.00 monthly subscription. Break-even would require recovering 143.6% of your entered monthly labor.",
+  "above-100% break-even copy at $55 labor",
+  above55Message,
+);
+
 const zeroLabor = getMonthlyBreakEvenState(0);
 assert(zeroLabor.state === "none", "zero labor break-even none", "");
 
@@ -178,6 +203,16 @@ const requiredCalcLabels = [
 for (const label of requiredCalcLabels) {
   assert(calcSource.includes(label), `CostCalculator contains ${label}`, `missing ${label}`);
 }
+assert(
+  calcSource.includes("data-pilot-cta"),
+  "CostCalculator pilot CTA has data-pilot-cta",
+  "missing data-pilot-cta on calculator CTA",
+);
+assert(
+  calcSource.includes("formatMonthlyBreakEvenMessage"),
+  "CostCalculator uses formatMonthlyBreakEvenMessage",
+  "missing shared break-even formatter import",
+);
 
 const absentPatterns = [
   "monthlySavingsCeiling",
