@@ -679,6 +679,11 @@ async function checkMobileHeader(browser, { name, width, height }) {
       `[${name}] Mobile menu Request Demo within viewport`,
       width,
     );
+
+    if (width === 320) {
+      const heroSection = page.locator("section:first-of-type");
+      await checkHeroVendorMockup(page, name, heroSection);
+    }
   } finally {
     await context.close();
   }
@@ -1562,15 +1567,13 @@ async function checkDemoSection(page, name) {
   }
 }
 
+const HERO_VENDOR_CARD_ORDER = [
+  "Heat Pump Retrofit",
+  "Rooftop Unit Replacement",
+  "Air Handler Install",
+];
+
 const HERO_VENDOR_JOBS = [
-  {
-    title: "Rooftop Unit Replacement",
-    status: null,
-    orderLabel: "ORDER / INVOICE #",
-    orderValue: "INV-10482",
-    po: "PO-73104",
-    staging: "G1",
-  },
   {
     title: "Heat Pump Retrofit",
     status: "PARTIAL",
@@ -1578,6 +1581,14 @@ const HERO_VENDOR_JOBS = [
     orderValue: "ORD-10497",
     po: "PO-73118",
     staging: "G2",
+  },
+  {
+    title: "Rooftop Unit Replacement",
+    status: null,
+    orderLabel: "ORDER / INVOICE #",
+    orderValue: "INV-10482",
+    po: "PO-73104",
+    staging: "G1",
   },
   {
     title: "Air Handler Install",
@@ -1588,6 +1599,207 @@ const HERO_VENDOR_JOBS = [
     staging: "S1-A",
   },
 ];
+
+async function assertHeroVendorCardLayout(page, name, illustration) {
+  const order = await illustration
+    .locator('[data-testid="hero-vendor-job-card"]')
+    .evaluateAll((cards) =>
+      cards.map((card) => card.getAttribute("data-job-title") ?? ""),
+    );
+  const orderKey = order.join("|");
+  const expectedKey = HERO_VENDOR_CARD_ORDER.join("|");
+  if (orderKey === expectedKey)
+    pass(`[${name}] Hero vendor card DOM order`);
+  else
+    fail(
+      `[${name}] Hero vendor card order "${orderKey}" (expected "${expectedKey}")`,
+    );
+
+  const layout = await illustration.evaluate((root) => {
+    const cards = [...root.querySelectorAll('[data-testid="hero-vendor-job-card"]')];
+    return cards.map((card) => {
+      const box = (el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          left: r.left,
+          right: r.right,
+          top: r.top,
+          bottom: r.bottom,
+          width: r.width,
+          height: r.height,
+        };
+      };
+      const heading = card.querySelector('[data-testid="hero-vendor-job-heading"]');
+      const title = card.querySelector('[data-testid="hero-vendor-job-title"]');
+      const status = card.querySelector('[data-testid="hero-vendor-job-status"]');
+      const meta = card.querySelector('[data-testid="hero-vendor-job-meta"]');
+      const orderField = card.querySelector(
+        '[data-testid="hero-vendor-job-order-field"]',
+      );
+      const poField = card.querySelector('[data-testid="hero-vendor-job-po-field"]');
+      const footer = card.querySelector('[data-testid="hero-vendor-job-footer"]');
+      const staging = card.querySelector('[data-testid="hero-vendor-job-staging"]');
+      const chevron = card.querySelector('[data-testid="hero-vendor-job-chevron"]');
+      const orderDt = orderField?.querySelector("dt");
+      const orderDd = orderField?.querySelector("dd");
+      const poDt = poField?.querySelector("dt");
+      const poDd = poField?.querySelector("dd");
+
+      const statusStyle = status
+        ? getComputedStyle(status)
+        : null;
+
+      return {
+        title: card.getAttribute("data-job-title"),
+        cardOverflow: card.scrollWidth > card.clientWidth + 1,
+        rootOverflow: root.scrollWidth > root.clientWidth + 1,
+        titleBox: title ? box(title) : null,
+        statusBox: status ? box(status) : null,
+        statusText: status?.getAttribute("data-status") ?? null,
+        statusFontSize: statusStyle
+          ? parseFloat(statusStyle.fontSize)
+          : null,
+        statusBorderRadius: statusStyle
+          ? statusStyle.borderRadius
+          : null,
+        metaBelowHeading:
+          meta && heading
+            ? box(meta).top >= box(heading).bottom - 2
+            : false,
+        orderLeftOfPo:
+          orderField && poField
+            ? box(orderField).left < box(poField).left
+            : false,
+        orderLabelAboveValue:
+          orderDt && orderDd
+            ? box(orderDt).bottom <= box(orderDd).top + 2
+            : false,
+        poLabelAboveValue:
+          poDt && poDd ? box(poDt).bottom <= box(poDd).top + 2 : false,
+        footerBelowMeta:
+          footer && meta ? box(footer).top >= box(meta).bottom - 2 : false,
+        stagingLeftOfChevron:
+          staging && chevron
+            ? box(staging).right <= box(chevron).left + 1
+            : false,
+        pillRightOfTitle:
+          title && status
+            ? box(status).left >= box(title).left
+            : true,
+        pillTopAligned:
+          title && status
+            ? Math.abs(box(status).top - box(title).top) <= 6
+            : true,
+      };
+    });
+  });
+
+  for (const row of layout) {
+    const label = row.title;
+    if (row.cardOverflow)
+      fail(`[${name}] Hero vendor ${label} card horizontal overflow`);
+    else pass(`[${name}] Hero vendor ${label} card fits width`);
+
+    if (!row.rootOverflow)
+      pass(`[${name}] Hero vendor illustration fits width (${label})`);
+    else if (label === HERO_VENDOR_CARD_ORDER[0])
+      fail(`[${name}] Hero vendor illustration horizontal overflow`);
+
+    if (row.metaBelowHeading)
+      pass(`[${name}] Hero vendor ${label} meta row below title`);
+    else fail(`[${name}] Hero vendor ${label} meta row placement`);
+
+    if (row.orderLeftOfPo)
+      pass(`[${name}] Hero vendor ${label} order column left of PO`);
+    else fail(`[${name}] Hero vendor ${label} two-column meta layout`);
+
+    if (row.orderLabelAboveValue && row.poLabelAboveValue)
+      pass(`[${name}] Hero vendor ${label} field labels above values`);
+    else fail(`[${name}] Hero vendor ${label} label/value stacking`);
+
+    if (row.footerBelowMeta)
+      pass(`[${name}] Hero vendor ${label} footer below meta`);
+    else fail(`[${name}] Hero vendor ${label} footer row placement`);
+
+    if (row.stagingLeftOfChevron)
+      pass(`[${name}] Hero vendor ${label} staging left, chevron right`);
+    else fail(`[${name}] Hero vendor ${label} footer column placement`);
+
+    const job = HERO_VENDOR_JOBS.find((j) => j.title === label);
+    if (job?.status === null) {
+      if (row.statusText === null)
+        pass(`[${name}] Hero vendor ${label} no status element`);
+      else
+        fail(`[${name}] Hero vendor ${label} unexpected status element`);
+    } else if (row.statusText === job?.status) {
+      pass(`[${name}] Hero vendor ${label} status pill ${job.status}`);
+    } else {
+      fail(
+        `[${name}] Hero vendor ${label} status pill expected ${job?.status}, got ${row.statusText}`,
+      );
+    }
+
+    if (job?.status) {
+      if (row.pillRightOfTitle && row.pillTopAligned)
+        pass(`[${name}] Hero vendor ${label} title left, pill right`);
+      else fail(`[${name}] Hero vendor ${label} heading row alignment`);
+
+      const radius = parseFloat(row.statusBorderRadius ?? "0");
+      if (radius >= 8)
+        pass(`[${name}] Hero vendor ${label} pill fully rounded`);
+      else fail(`[${name}] Hero vendor ${label} pill border radius ${radius}`);
+
+      if (name.includes("mobile") || name.includes("320")) {
+        if (row.statusFontSize !== null && row.statusFontSize >= 12)
+          pass(`[${name}] Hero vendor ${label} pill text ≥12px`);
+        else
+          fail(
+            `[${name}] Hero vendor ${label} pill text ${row.statusFontSize}px (need ≥12px)`,
+          );
+      }
+    }
+  }
+
+  const partialPill = illustration.locator(
+    '[data-status="PARTIAL"][data-testid="hero-vendor-job-status"]',
+  );
+  if ((await partialPill.count()) > 0) {
+    const partialColors = await partialPill.first().evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { color: s.color, backgroundColor: s.backgroundColor };
+    });
+    const partialPurple =
+      partialColors.color.includes("216") ||
+      partialColors.color.includes("180") ||
+      partialColors.backgroundColor.includes("48") ||
+      partialColors.backgroundColor.includes("32");
+    if (partialPurple)
+      pass(`[${name}] Hero vendor PARTIAL pill purple-toned`);
+    else
+      fail(`[${name}] Hero vendor PARTIAL pill colors not purple (${JSON.stringify(partialColors)})`);
+  }
+
+  const deliveredPill = illustration.locator(
+    '[data-status="DELIVERED"][data-testid="hero-vendor-job-status"]',
+  );
+  if ((await deliveredPill.count()) > 0) {
+    const deliveredColors = await deliveredPill.first().evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { color: s.color, backgroundColor: s.backgroundColor };
+    });
+    const deliveredGreen =
+      deliveredColors.backgroundColor.includes("95") ||
+      deliveredColors.backgroundColor.includes("5, 150") ||
+      deliveredColors.color.includes("236") ||
+      deliveredColors.color.includes("253");
+    if (deliveredGreen)
+      pass(`[${name}] Hero vendor DELIVERED pill green-toned`);
+    else
+      fail(
+        `[${name}] Hero vendor DELIVERED pill colors not green (${JSON.stringify(deliveredColors)})`,
+      );
+  }
+}
 
 async function checkHeroVendorMockup(page, name, heroSection) {
   const illustration = heroSection.locator('[data-testid="hero-vendor-mockup"]');
@@ -1684,6 +1896,8 @@ async function checkHeroVendorMockup(page, name, heroSection) {
     fail(
       `[${name}] Air Handler Install card missing STAGING / S1-A on card: "${airHandlerText.slice(0, 160)}"`,
     );
+
+  await assertHeroVendorCardLayout(page, name, illustration);
 }
 
 async function checkViewport(browser, { name, width, height, full = false }) {
