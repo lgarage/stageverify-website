@@ -1562,6 +1562,130 @@ async function checkDemoSection(page, name) {
   }
 }
 
+const HERO_VENDOR_JOBS = [
+  {
+    title: "Rooftop Unit Replacement",
+    status: null,
+    orderLabel: "ORDER / INVOICE #",
+    orderValue: "INV-10482",
+    po: "PO-73104",
+    staging: "G1",
+  },
+  {
+    title: "Heat Pump Retrofit",
+    status: "PARTIAL",
+    orderLabel: "ORDER #",
+    orderValue: "ORD-10497",
+    po: "PO-73118",
+    staging: "G2",
+  },
+  {
+    title: "Air Handler Install",
+    status: "DELIVERED",
+    orderLabel: "ORDER / INVOICE #",
+    orderValue: "INV-10506",
+    po: "PO-73127",
+    staging: "S1-A",
+  },
+];
+
+async function checkHeroVendorMockup(page, name, heroSection) {
+  const illustration = heroSection.locator('[data-testid="hero-vendor-mockup"]');
+  if ((await illustration.count()) === 0) {
+    fail(`[${name}] Hero vendor illustration missing`);
+    return;
+  }
+
+  await illustration.first().scrollIntoViewIfNeeded();
+  if (await illustration.first().isVisible())
+    pass(`[${name}] Hero vendor illustration visible`);
+  else fail(`[${name}] Hero vendor illustration not visible`);
+
+  const caption = heroSection.locator('[data-testid="hero-vendor-mockup-caption"]');
+  const captionText = (await caption.innerText()).replace(/\s+/g, " ").trim();
+  if (captionText.includes("Illustrative vendor view") && captionText.includes("Sample data"))
+    pass(`[${name}] Hero vendor caption visible`);
+  else fail(`[${name}] Hero vendor caption mismatch: "${captionText}"`);
+
+  const illusText = (await illustration.innerText()).replace(/\s+/g, " ").trim();
+  if (illusText.includes("SCANNED G1 · JOHNSTONE SUPPLY"))
+    pass(`[${name}] Hero vendor scanned context`);
+  else fail(`[${name}] Hero vendor scanned context missing`);
+
+  if (illusText.includes("JOHNSTONE SUPPLY DELIVERIES"))
+    pass(`[${name}] Hero vendor deliveries heading`);
+  else fail(`[${name}] Hero vendor deliveries heading missing`);
+
+  if (illusText.includes("Tap a job to review and complete delivery."))
+    pass(`[${name}] Hero vendor helper copy`);
+  else fail(`[${name}] Hero vendor helper copy missing`);
+
+  const search = illustration.locator('[data-testid="hero-vendor-mockup-search"]');
+  const searchText = (await search.innerText()).replace(/\s+/g, " ").trim();
+  if (searchText === "Invoice, PO, or job name")
+    pass(`[${name}] Hero vendor search placeholder`);
+  else fail(`[${name}] Hero vendor search placeholder mismatch: "${searchText}"`);
+
+  const cards = illustration.locator('[data-testid="hero-vendor-job-card"]');
+  const cardCount = await cards.count();
+  if (cardCount === 3) pass(`[${name}] Hero vendor has three job cards`);
+  else fail(`[${name}] Hero vendor expected 3 job cards, found ${cardCount}`);
+
+  for (const job of HERO_VENDOR_JOBS) {
+    const card = illustration
+      .locator('[data-testid="hero-vendor-job-card"]')
+      .filter({ hasText: job.title })
+      .first();
+    if ((await card.count()) === 0) {
+      fail(`[${name}] Hero vendor card missing: ${job.title}`);
+      continue;
+    }
+    const cardText = (await card.innerText()).replace(/\s+/g, " ").trim();
+
+    if (cardText.includes(job.title))
+      pass(`[${name}] Hero vendor card title: ${job.title}`);
+    else fail(`[${name}] Hero vendor card title missing for ${job.title}`);
+
+    if (cardText.includes(job.orderLabel) && cardText.includes(job.orderValue))
+      pass(`[${name}] Hero vendor ${job.title} order field`);
+    else
+      fail(
+        `[${name}] Hero vendor ${job.title} order field missing (${job.orderLabel} ${job.orderValue})`,
+      );
+
+    if (cardText.includes("PO #") && cardText.includes(job.po))
+      pass(`[${name}] Hero vendor ${job.title} PO`);
+    else fail(`[${name}] Hero vendor ${job.title} PO missing`);
+
+    if (cardText.includes("STAGING") && cardText.includes(job.staging))
+      pass(`[${name}] Hero vendor ${job.title} staging`);
+    else
+      fail(
+        `[${name}] Hero vendor ${job.title} staging missing (STAGING ${job.staging})`,
+      );
+
+    if (job.status === null) {
+      if (!cardText.includes("PARTIAL") && !cardText.includes("DELIVERED"))
+        pass(`[${name}] Hero vendor ${job.title} has no status pill`);
+      else fail(`[${name}] Hero vendor ${job.title} should not have status pill`);
+    } else if (cardText.includes(job.status))
+      pass(`[${name}] Hero vendor ${job.title} status ${job.status}`);
+    else fail(`[${name}] Hero vendor ${job.title} missing status ${job.status}`);
+  }
+
+  const airHandlerCard = illustration
+    .locator('[data-testid="hero-vendor-job-card"]')
+    .filter({ hasText: "Air Handler Install" })
+    .first();
+  const airHandlerText = (await airHandlerCard.innerText()).replace(/\s+/g, " ").trim();
+  if (airHandlerText.includes("STAGING") && airHandlerText.includes("S1-A"))
+    pass(`[${name}] Air Handler Install card has STAGING S1-A on card`);
+  else
+    fail(
+      `[${name}] Air Handler Install card missing STAGING / S1-A on card: "${airHandlerText.slice(0, 160)}"`,
+    );
+}
+
 async function checkViewport(browser, { name, width, height, full = false }) {
   const context = await browser.newContext({ viewport: { width, height } });
   const page = await context.newPage();
@@ -1648,18 +1772,7 @@ async function checkViewport(browser, { name, width, height, full = false }) {
       fail(`[${name}] Header logo missing`);
     }
 
-    const mockup = page.getByText(
-      /Dispatcher view|Ready for Pickup|Job readiness/,
-    );
-    await mockup.first().scrollIntoViewIfNeeded();
-    if (await mockup.first().isVisible()) pass(`[${name}] Hero mockup visible`);
-    else fail(`[${name}] Hero mockup not visible`);
-
-    const po45823Card = page.locator("div").filter({ hasText: "PO-45823" }).first();
-    const po45823Text = (await po45823Card.innerText()).replace(/\s+/g, " ").trim();
-    if (po45823Text.includes("Staged at") && po45823Text.includes("S1-A"))
-      pass(`[${name}] PO-45823 card has Staged at and S1-A`);
-    else fail(`[${name}] PO-45823 card missing Staged at / S1-A: "${po45823Text.slice(0, 120)}"`);
+    await checkHeroVendorMockup(page, name, heroSection);
 
     if ((await page.locator("#cost-calculator").count()) > 0)
       pass(`[${name}] Cost calculator section present`);
