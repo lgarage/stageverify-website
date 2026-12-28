@@ -25,31 +25,6 @@ const labelClass = "block text-sm font-medium text-white/90";
       class="mx-auto mt-8 max-w-xl text-left"
       data-demo-panel
     >
-      <fieldset class="mb-6 space-y-2" data-request-type-fieldset>
-        <legend class={labelClass}>{sectionCopy.demo.requestTypeLabel}</legend>
-        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-amber-300/50 bg-white/5 px-3 py-2.5 text-left text-sm text-white/90 has-[:checked]:border-amber-300 has-[:checked]:bg-amber-400/10">
-          <input
-            type="radio"
-            name="requestType"
-            value="founding-pilot"
-            class="mt-1"
-            checked
-            data-request-type-pilot
-          />
-          <span>{sectionCopy.demo.requestTypePilot}</span>
-        </label>
-        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-left text-sm text-white/90 has-[:checked]:border-sv-cyan/60 has-[:checked]:bg-white/10">
-          <input
-            type="radio"
-            name="requestType"
-            value="demo"
-            class="mt-1"
-            data-request-type-demo
-          />
-          <span>{sectionCopy.demo.requestTypeDemo}</span>
-        </label>
-      </fieldset>
-
       <div data-demo-pilot-only>
         <div
           class="rounded-xl border-2 border-amber-300/90 bg-gradient-to-br from-amber-400/25 via-amber-300/15 to-sv-cyan/10 px-4 py-4 shadow-lg shadow-amber-500/10 sm:px-5"
@@ -74,83 +49,60 @@ const labelClass = "block text-sm font-medium text-white/90";
         </div>
       </div>
 
-      <div class="hidden" data-demo-mode-title>
-        <h3 class="text-lg font-semibold text-white">{sectionCopy.demo.demoModeTitle}</h3>
-      </div>
-
-      {
-        demoConfigured ? (
-          <form id="demo-request-form" class="mt-8" novalidate>
-            <div class="grid gap-4 sm:grid-cols-2 sm:gap-5">
-              <div class="sm:col-span-2">
-                <label for="demo-name" class={labelClass}>Name</label>
-                <input id="demo-name" name="name" type="text" required autocomplete="name" class={`${inputClass} mt-1.5`} />
-              </div>
-              <div class="sm:col-span-2">
-                <label for="demo-email" class={labelClass}>Work email</label>
-                <input id="demo-email" name="email" type="email" required autocomplete="email" class={`${inputClass} mt-1.5`} />
-              </div>
-              <div>
-                <label for="demo-company" class={labelClass}>Company</label>
-                <input id="demo-company" name="company" type="text" required autocomplete="organization" class={`${inputClass} mt-1.5`} />
-              </div>
-              <div>
-                <label for="demo-phone" class={labelClass}>Phone</label>
-                <input id="demo-phone" name="phone" type="tel" required autocomplete="tel" class={`${inputClass} mt-1.5`} />
-              </div>
-              <div class="sm:col-span-2">
-                <label for="demo-location" class={labelClass}>City / State</label>
-                <input id="demo-location" name="cityState" type="text" required autocomplete="address-level2" class={`${inputClass} mt-1.5`} />
-              </div>
-              <div class="sm:col-span-2">
-                <label for="demo-message" class={labelClass}>Message</label>
-                <textarea id="demo-message" name="message" rows="4" placeholder="Shop size, trades, or workflow notes (optional)" class={`${inputClass} mt-1.5 resize-y`} />
-              </div>
-            </div>
-            <div class="mt-6 flex flex-col items-center gap-4">
-              <button
-                type="submit"
-                id="demo-submit"
-                class="inline-flex min-w-[220px] items-center justify-center rounded-lg bg-sv-blue px-6 py-3 text-base font-semibold text-white shadow-lg shadow-sv-blue/25 transition-colors hover:bg-[#185bb8] focus:outline-none focus:ring-2 focus:ring-sv-cyan focus:ring-offset-2 focus:ring-offset-navy"
-                data-demo-submit
-              >
-                {sectionCopy.demo.pilotSubmit}
-              </button>
-              <p class="max-w-md text-center text-xs leading-relaxed text-white/70">{sectionCopy.demo.privacy}</p>
-            </div>
-            <div id="demo-form-status" role="status" aria-live="polite" tabindex="-1" class="mt-4 text-center text-sm empty:hidden" />
-          </form>
-        ) : (
-          <div class="mt-6 space-y-4" data-demo-email-fallback>
-            <p class="text-sm text-amber-200/95" data-demo-unconfigured-pilot>
-              {sectionCopy.demo.unconfiguredPilot}
-            </p>
-            <p class="hidden text-sm text-amber-200/95" data-demo-unconfigured-demo>
-              {sectionCopy.demo.unconfiguredDemo}
-            </p>
-            <p class="text-center text-sm text-white/80">
-              <a
-                href="mailto:info@stageverify.com?subject=StageVerify%20Founding%20Shop%20Pilot%20application"
-                class="text-sv-cyan underline decoration-sv-cyan/40 underline-offset-2 hover:text-white"
-                data-demo-mailto
-              >
-                info@stageverify.com
-              </a>
-            </p>
+      <form id="demo-request-form" class="mt-8" novalidate>
+        <input type="hidden" name="requestType" value="founding-pilot" />
+        <div class="grid gap-4 sm:grid-cols-2 sm:gap-5">
+          <div class="sm:col-span-2">
+            <label for="demo-name" class={labelClass}>Name</label>
+            <input id="demo-name" name="name" type="text" required autocomplete="name" class={`${inputClass} mt-1.5`} />
           </div>
-        )
-      }
-
-      {
-        demoConfigured ? (
-          <p class="mt-4 text-center text-sm text-white/60">
-            Or email{" "}
-            <a href="mailto:info@stageverify.com" class="text-sv-cyan underline decoration-sv-cyan/40 underline-offset-2 hover:text-white hover:decoration-white/60">
-              info@stageverify.com
-            </a>
+          <div class="sm:col-span-2">
+            <label for="demo-email" class={labelClass}>Work email</label>
+            <input id="demo-email" name="email" type="email" required autocomplete="email" class={`${inputClass} mt-1.5`} />
+          </div>
+          <div>
+            <label for="demo-company" class={labelClass}>Company</label>
+            <input id="demo-company" name="company" type="text" required autocomplete="organization" class={`${inputClass} mt-1.5`} />
+          </div>
+          <div>
+            <label for="demo-phone" class={labelClass}>Phone</label>
+            <input id="demo-phone" name="phone" type="tel" required autocomplete="tel" class={`${inputClass} mt-1.5`} />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="demo-location" class={labelClass}>City / State</label>
+            <input id="demo-location" name="cityState" type="text" required autocomplete="address-level2" class={`${inputClass} mt-1.5`} />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="demo-message" class={labelClass}>Message</label>
+            <textarea id="demo-message" name="message" rows="4" placeholder="Shop size, trades, or workflow notes (optional)" class={`${inputClass} mt-1.5 resize-y`} />
+          </div>
+        </div>
+        <div class="mt-6 flex flex-col items-center gap-4">
+          <button
+            type="submit"
+            id="demo-submit"
+            class="inline-flex min-w-[220px] items-center justify-center rounded-lg bg-sv-blue px-6 py-3 text-base font-semibold text-white shadow-lg shadow-sv-blue/25 transition-colors hover:bg-[#185bb8] focus:outline-none focus:ring-2 focus:ring-sv-cyan focus:ring-offset-2 focus:ring-offset-navy"
+            data-demo-submit
+          >
+            {sectionCopy.demo.pilotSubmit}
+          </button>
+          <p class="max-w-md text-center text-xs leading-relaxed text-white/70">
+            {demoConfigured ? sectionCopy.demo.privacy : sectionCopy.demo.privacyLocal}
           </p>
-        ) : null
-      }
+        </div>
+        <div id="demo-form-status" role="status" aria-live="polite" tabindex="-1" class="mt-4 text-center text-sm empty:hidden" />
+      </form>
+
+      <p class="mt-4 text-center text-sm text-white/60">
+        Or email{" "}
+        <a
+          href="mailto:info@stageverify.com"
+          class="text-sv-cyan underline decoration-sv-cyan/40 underline-offset-2 hover:text-white hover:decoration-white/60"
+          data-demo-mailto
+        >
+          info@stageverify.com
+        </a>
+      </p>
     </div>
   </div>
 </SectionShell>
@@ -159,87 +111,12 @@ const labelClass = "block text-sm font-medium text-white/90";
   define:vars={{
     formspreeId,
     successPilot: sectionCopy.demo.successPilot,
-    successDemo: sectionCopy.demo.successDemo,
     errorMessage: sectionCopy.demo.error,
-    pilotSubmit: sectionCopy.demo.pilotSubmit,
-    demoSubmit: sectionCopy.demo.demoSubmit,
   }}
 >
   (function () {
-    var pilotOnly = document.querySelector("[data-demo-pilot-only]");
-    var demoTitle = document.querySelector("[data-demo-mode-title]");
-    var pilotRadio = document.querySelector("[data-request-type-pilot]");
-    var demoRadio = document.querySelector("[data-request-type-demo]");
-    var mailto = document.querySelector("[data-demo-mailto]");
-    var unconfiguredPilot = document.querySelector("[data-demo-unconfigured-pilot]");
-    var unconfiguredDemo = document.querySelector("[data-demo-unconfigured-demo]");
     var form = document.getElementById("demo-request-form");
     var submitBtn = document.getElementById("demo-submit");
-
-    function selectedType() {
-      if (demoRadio instanceof HTMLInputElement && demoRadio.checked) return "demo";
-      return "founding-pilot";
-    }
-
-    function applyMode(mode) {
-      var isPilot = mode !== "demo";
-      if (pilotOnly instanceof HTMLElement) {
-        pilotOnly.classList.toggle("hidden", !isPilot);
-      }
-      if (demoTitle instanceof HTMLElement) {
-        demoTitle.classList.toggle("hidden", isPilot);
-      }
-      if (unconfiguredPilot instanceof HTMLElement && unconfiguredDemo instanceof HTMLElement) {
-        unconfiguredPilot.classList.toggle("hidden", !isPilot);
-        unconfiguredDemo.classList.toggle("hidden", isPilot);
-      }
-      if (mailto instanceof HTMLAnchorElement) {
-        mailto.href = isPilot
-          ? "mailto:info@stageverify.com?subject=StageVerify%20Founding%20Shop%20Pilot%20application"
-          : "mailto:info@stageverify.com?subject=StageVerify%20demo%20request";
-      }
-      if (submitBtn) {
-        submitBtn.textContent = isPilot ? pilotSubmit : demoSubmit;
-      }
-      if (pilotRadio instanceof HTMLInputElement && demoRadio instanceof HTMLInputElement) {
-        pilotRadio.checked = isPilot;
-        demoRadio.checked = !isPilot;
-      }
-    }
-
-    function modeFromHash() {
-      var hash = window.location.hash;
-      if (hash === "#demo") return "demo";
-      if (hash === "#demo-pilot" || hash === "") return "founding-pilot";
-      return null;
-    }
-
-    function syncFromHash() {
-      var mode = modeFromHash();
-      if (mode) applyMode(mode);
-    }
-
-    document.querySelectorAll('input[name="requestType"]').forEach(function (radio) {
-      radio.addEventListener("change", function () {
-        applyMode(selectedType());
-      });
-    });
-
-    document.querySelectorAll("[data-pilot-cta]").forEach(function (el) {
-      el.addEventListener("click", function () {
-        applyMode("founding-pilot");
-      });
-    });
-
-    document.querySelectorAll("[data-demo-cta]").forEach(function (el) {
-      el.addEventListener("click", function () {
-        applyMode("demo");
-      });
-    });
-
-    window.addEventListener("hashchange", syncFromHash);
-    syncFromHash();
-
     if (!form) return;
 
     var statusEl = document.getElementById("demo-form-status");
@@ -259,35 +136,50 @@ const labelClass = "block text-sm font-medium text-white/90";
       statusEl.className = "mt-4 text-center text-sm empty:hidden";
     }
 
+    function fieldValue(name) {
+      var input = form.querySelector('[name="' + name + '"]');
+      return input ? input.value.trim() : "";
+    }
+
     form.addEventListener("submit", function (event) {
       event.preventDefault();
-      if (pending || !formspreeId) return;
+      if (pending) return;
       clearStatus();
-      var requestType = selectedType();
-      var nameInput = form.querySelector('[name="name"]');
-      var emailInput = form.querySelector('[name="email"]');
-      var companyInput = form.querySelector('[name="company"]');
-      var phoneInput = form.querySelector('[name="phone"]');
-      var locationInput = form.querySelector('[name="cityState"]');
-      var messageInput = form.querySelector('[name="message"]');
-      var name = nameInput ? nameInput.value.trim() : "";
-      var email = emailInput ? emailInput.value.trim() : "";
-      var company = companyInput ? companyInput.value.trim() : "";
-      var phone = phoneInput ? phoneInput.value.trim() : "";
-      var cityState = locationInput ? locationInput.value.trim() : "";
-      var message = messageInput ? messageInput.value.trim() : "";
+      var name = fieldValue("name");
+      var email = fieldValue("email");
+      var company = fieldValue("company");
+      var phone = fieldValue("phone");
+      var cityState = fieldValue("cityState");
+      var message = fieldValue("message");
       if (!name || !email || !company || !phone || !cityState) {
         form.reportValidity();
         return;
       }
-      var subjectPrefix =
-        requestType === "demo"
-          ? "StageVerify demo request"
-          : "StageVerify Founding Shop Pilot application";
+
+      if (!formspreeId) {
+        var body = [
+          "Name: " + name,
+          "Work email: " + email,
+          "Company: " + company,
+          "Phone: " + phone,
+          "City / State: " + cityState,
+          message ? "Message: " + message : "",
+        ]
+          .filter(Boolean)
+          .join("\n");
+        window.location.href =
+          "mailto:info@stageverify.com?subject=" +
+          encodeURIComponent("StageVerify Founding Shop Pilot application — " + company + " — " + name) +
+          "&body=" +
+          encodeURIComponent(body);
+        setStatus("success", "Your email app should open with the pilot application.");
+        return;
+      }
+
       var payload = new FormData();
       payload.append("_replyto", email);
-      payload.append("_subject", subjectPrefix + " — " + company + " — " + name);
-      payload.append("requestType", requestType);
+      payload.append("_subject", "StageVerify Founding Shop Pilot application — " + company + " — " + name);
+      payload.append("requestType", "founding-pilot");
       payload.append("name", name);
       payload.append("email", email);
       payload.append("company", company);
@@ -307,9 +199,8 @@ const labelClass = "block text-sm font-medium text-white/90";
           return response.json();
         })
         .then(function () {
-          setStatus("success", requestType === "demo" ? successDemo : successPilot);
+          setStatus("success", successPilot);
           form.reset();
-          applyMode("founding-pilot");
           if (statusEl) statusEl.focus();
         })
         .catch(function () {

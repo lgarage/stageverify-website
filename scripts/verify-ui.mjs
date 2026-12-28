@@ -50,7 +50,7 @@ const sections = [
   },
   { id: "shop-workload", heading: "What your team actually does" },
   { id: "pricing", heading: "Simple per-location pricing" },
-  { id: "demo", heading: "Free 60-day Founding Shop Pilot or request a demo" },
+  { id: "demo", heading: "Free 60-day Founding Shop Pilot" },
   { id: "faq", heading: "Straight answers for the shop." },
 ];
 
@@ -65,6 +65,9 @@ const removedStrings = [
   "StageVerify tells them where it goes",
   "Dispatch knows when it is ready",
   "The technician gets a guided pickup",
+  "Request a nationwide demo",
+  "or request a demo",
+  "nationwide demo walkthrough",
   "Material-related search/coordination incidents per month",
   "Monthly incident coordination cost",
   "being designed",
@@ -235,7 +238,7 @@ const illustrativeDataNote = "Illustrative example only — not customer data.";
 const foundingPilotHeadline = "Free 60-day Founding Shop Pilot";
 
 const demoEyebrow = "Get started";
-const demoTitle = "Free 60-day Founding Shop Pilot or request a demo";
+const demoTitle = "Free 60-day Founding Shop Pilot";
 const demoPilotSubmit = "Apply for Founding Shop Pilot";
 const pilotMailtoSubject =
   "mailto:info@stageverify.com?subject=StageVerify%20Founding%20Shop%20Pilot%20application";
@@ -243,7 +246,7 @@ const techOnlyBreakEvenAboveCopy = formatMonthlyBreakEvenMessage(55);
 const techOnlyExceedsBaselineCopy =
   "The entered technician time alone cannot cover the monthly subscription.";
 const demoSubcopy =
-  "Choose whether you are applying for the Northeast Wisconsin pilot or requesting a nationwide demo walkthrough.";
+  "Apply for the Northeast Wisconsin Founding Shop Pilot. Qualifying shops can try StageVerify on real deliveries.";
 const demoMessagePlaceholder = "Shop size, trades, or workflow notes (optional)";
 
 const calcInputLabels = [
@@ -294,7 +297,7 @@ const faqQuestions = [
   "Does it replace ServiceTitan or my field-service software?",
   "Do vendors and technicians need to install anything?",
   "What does setup include on-site vs. nationwide?",
-  "How do I apply for the pilot or request a demo?",
+  "How do I apply for the Founding Shop Pilot?",
 ];
 
 const calcInputIds = [
@@ -1357,23 +1360,19 @@ async function checkContentAssertions(page, name) {
     pass(`[${name}] Readiness case-study disclaimer removed`);
   else fail(`[${name}] Readiness section still has case-study disclaimer`);
 
-  const demoUnconfigured =
-    (await page.locator("[data-demo-email-fallback]").count()) > 0 &&
-    (await page.locator("#demo-request-form").count()) === 0;
-  if (demoUnconfigured)
-    pass(`[${name}] Demo email fallback shown without form fields`);
-  else if ((await page.locator("#demo-request-form button[type='submit']").count()) > 0)
-    pass(`[${name}] Demo form present when configured`);
-  else fail(`[${name}] Demo intake state unclear`);
+  if ((await page.locator("#demo-request-form").count()) === 1)
+    pass(`[${name}] Pilot request form present`);
+  else fail(`[${name}] Pilot request form missing`);
+  if ((await page.locator("#demo-request-form button[type='submit']").count()) > 0)
+    pass(`[${name}] Pilot request form submit present`);
+  else fail(`[${name}] Pilot request form submit missing`);
   const privacyPresent =
-    (await page.locator("#demo").getByText("We use what you submit only to respond to your request").count()) > 0;
-  if (demoUnconfigured && !privacyPresent)
-    pass(`[${name}] Demo privacy hidden when Formspree unconfigured`);
-  else if (!demoUnconfigured && privacyPresent)
-    pass(`[${name}] Demo privacy present when Formspree configured`);
-  else if (!demoUnconfigured && !privacyPresent)
-    fail(`[${name}] Demo privacy missing though Formspree appears configured`);
-  else fail(`[${name}] Demo privacy should not show when Formspree unconfigured`);
+    (await page.locator("#demo").getByText("We use what you submit only to respond to your").count()) > 0;
+  if (privacyPresent) pass(`[${name}] Demo privacy present`);
+  else fail(`[${name}] Demo privacy missing`);
+  if ((await page.locator('input[name="requestType"][value="demo"]').count()) === 0)
+    pass(`[${name}] Nationwide demo option removed`);
+  else fail(`[${name}] Nationwide demo option should be absent`);
 
   if ((await page.locator('[data-calc-below-monthly]').count()) === 0)
     pass(`[${name}] Deprecated data-calc-below-monthly absent`);
@@ -1488,38 +1487,17 @@ async function checkCalculatorPilotCtaReselectsPilot(page, name) {
   });
   pass(`[${name}] Hero pilot CTA navigates to #demo-pilot`);
 
-  const pilotRadio = page.locator("[data-request-type-pilot]");
-  const demoRadio = page.locator("[data-request-type-demo]");
-  if (await pilotRadio.isChecked()) pass(`[${name}] Pilot selected after hero CTA`);
-  else fail(`[${name}] Pilot should be selected after hero CTA`);
-
-  await demoRadio.click();
-  await page.waitForTimeout(100);
-  if (await demoRadio.isChecked()) pass(`[${name}] Demo selected via radio`);
-  else fail(`[${name}] Demo radio should be checked`);
-
-  const hashAfterDemo = await page.evaluate(() => window.location.hash);
-  if (hashAfterDemo === "#demo-pilot")
-    pass(`[${name}] Hash remains #demo-pilot after choosing Demo`);
-  else fail(`[${name}] Hash after Demo select was "${hashAfterDemo}", expected #demo-pilot`);
-
-  const calloutHidden = await page
+  const calloutVisibleAfterHero = await page
     .locator("[data-founding-pilot-callout]")
-    .isHidden()
+    .isVisible()
     .catch(() => false);
-  if (calloutHidden) pass(`[${name}] Pilot callout hidden while Demo selected`);
-  else fail(`[${name}] Pilot callout should be hidden while Demo selected`);
+  if (calloutVisibleAfterHero) pass(`[${name}] Pilot callout visible after hero CTA`);
+  else fail(`[${name}] Pilot callout should be visible after hero CTA`);
 
   const calcPilotCta = page.locator("#cost-calculator [data-pilot-cta]");
   await calcPilotCta.scrollIntoViewIfNeeded();
   await calcPilotCta.click();
   await page.waitForTimeout(150);
-
-  if (await pilotRadio.isChecked()) pass(`[${name}] Calculator CTA reselects Pilot`);
-  else fail(`[${name}] Pilot radio should be checked after calculator CTA`);
-
-  if (!(await demoRadio.isChecked())) pass(`[${name}] Demo unchecked after calculator CTA`);
-  else fail(`[${name}] Demo radio should be unchecked after calculator CTA`);
 
   const calloutVisible = await page
     .locator("[data-founding-pilot-callout]")
@@ -1531,11 +1509,11 @@ async function checkCalculatorPilotCtaReselectsPilot(page, name) {
   const fallbackMailto = page.locator("[data-demo-mailto]");
   if ((await fallbackMailto.count()) > 0) {
     const href = await fallbackMailto.getAttribute("href");
-    if (href === pilotMailtoSubject)
-      pass(`[${name}] Mailto subject returns to Founding Shop Pilot application`);
+    if (href === "mailto:info@stageverify.com" || href === pilotMailtoSubject)
+      pass(`[${name}] Mailto stays on Founding Shop Pilot contact`);
     else
       fail(
-        `[${name}] Mailto href after calculator CTA was "${href}", expected pilot subject`,
+        `[${name}] Mailto href after calculator CTA was "${href}", expected pilot contact`,
       );
   }
 
@@ -1571,18 +1549,13 @@ async function checkDemoSection(page, name) {
     pass(`[${name}] Demo subcopy present`);
   else fail(`[${name}] Missing demo subcopy`);
 
-  const requestTypeFieldset = demo.locator("[data-request-type-fieldset]");
-  if ((await requestTypeFieldset.count()) === 1)
-    pass(`[${name}] Request type selector present`);
-  else fail(`[${name}] Missing request type fieldset`);
+  if ((await demo.locator("[data-request-type-fieldset]").count()) === 0)
+    pass(`[${name}] Request type selector removed`);
+  else fail(`[${name}] Request type selector should be absent`);
 
-  if ((await demo.locator('input[name="requestType"][value="founding-pilot"]').count()) > 0)
-    pass(`[${name}] Founding pilot request type option present`);
-  else fail(`[${name}] Missing founding-pilot request type`);
-
-  if ((await demo.locator('input[name="requestType"][value="demo"]').count()) > 0)
-    pass(`[${name}] Demo request type option present`);
-  else fail(`[${name}] Missing demo request type`);
+  if ((await demo.locator('input[name="requestType"][value="demo"]').count()) === 0)
+    pass(`[${name}] Nationwide demo request type absent`);
+  else fail(`[${name}] Nationwide demo request type should be absent`);
 
   const foundingCallout = demo.locator("[data-founding-pilot-callout]");
   if ((await foundingCallout.count()) === 1) pass(`[${name}] Founding pilot callout present`);
@@ -1591,12 +1564,7 @@ async function checkDemoSection(page, name) {
   const form = demo.locator("#demo-request-form");
   const hasForm = (await form.count()) === 1;
   if (!hasForm) {
-    if ((await demo.locator('[data-demo-email-fallback]').count()) > 0)
-      pass(`[${name}] Email fallback when form absent`);
-    else fail(`[${name}] Missing email fallback`);
-    if ((await demo.locator('button[type="submit"]').count()) === 0)
-      pass(`[${name}] No submit button without Formspree`);
-    else fail(`[${name}] Submit button should be absent when unconfigured`);
+    fail(`[${name}] Missing pilot request form`);
     return;
   }
 
@@ -2309,7 +2277,7 @@ async function checkSeo(browser) {
     if (
       meta.jsonLd.includes("FAQPage") &&
       meta.jsonLd.includes("How does a delivery driver use StageVerify?") &&
-      meta.jsonLd.includes("How do I apply for the pilot or request a demo?") &&
+      meta.jsonLd.includes("How do I apply for the Founding Shop Pilot?") &&
       !meta.jsonLd.includes("What is StageVerify?")
     ) {
       pass("[seo] JSON-LD FAQPage includes updated homepage questions");

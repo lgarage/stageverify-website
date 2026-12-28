@@ -147,9 +147,9 @@ export const sectionCopy = {
   },
   demo: {
     eyebrow: "Get started",
-    title: "Free 60-day Founding Shop Pilot or request a demo",
+    title: "Free 60-day Founding Shop Pilot",
     intro:
-      "Choose whether you are applying for the Northeast Wisconsin pilot or requesting a nationwide demo walkthrough.",
+      "Apply for the Northeast Wisconsin Founding Shop Pilot. Qualifying shops can try StageVerify on real deliveries.",
     foundingPilotHeadline: "Free 60-day Founding Shop Pilot",
     foundingPilotBody:
       "Qualifying Northeast Wisconsin trade contractors: free standard setup, 60 days of service at no charge, and honest workflow feedback while you use StageVerify on real deliveries.",
@@ -161,20 +161,14 @@ export const sectionCopy = {
       "Optional continuation at $79/month per physical shop location for up to 15 staging spots, plus standard setup only if it was not already completed during the pilot.",
     requestTypeLabel: "I want to",
     requestTypePilot: "Apply for Founding Shop Pilot (Northeast Wisconsin)",
-    requestTypeDemo: "Request a nationwide demo",
     pilotSubmit: "Apply for Founding Shop Pilot",
-    demoSubmit: "Send demo request",
-    demoModeTitle: "Request a nationwide demo",
     successPilot: "Thanks — we’ll follow up about the Founding Shop Pilot.",
-    successDemo: "Thanks — we’ll follow up to schedule your demo.",
     error:
       "Something went wrong sending that. Email info@stageverify.com and we’ll get you scheduled.",
     privacy:
       "We use what you submit only to respond to your request. Submissions are delivered through Formspree.",
-    unconfiguredPilot:
-      "Online requests aren’t available here. Email us to apply for the pilot.",
-    unconfiguredDemo:
-      "Online requests aren’t available here. Email us to request a demo.",
+    privacyLocal:
+      "We use what you submit only to respond to your pilot application.",
   },
   faq: {
     eyebrow: "Common questions",
@@ -410,8 +404,8 @@ export const faqItems = [
       "Standard $150 setup for up to 15 staging spots includes shop mapping, QR signage, and initial configuration. Northeast Wisconsin shops receive on-site local setup; nationwide shops use a guided remote setup kit with labeling guidance and a live walk-through. Additional setup may apply above 15 spots.",
   },
   {
-    question: "How do I apply for the pilot or request a demo?",
+    question: "How do I apply for the Founding Shop Pilot?",
     answer:
-      "Use the request section on this page: choose Founding Shop Pilot for qualifying Northeast Wisconsin contractors or Request a nationwide demo. If online requests are not available in your build, email info@stageverify.com with the subject line that matches your choice.",
+      "Use the request form on this page. Qualifying Northeast Wisconsin contractors can apply for the Founding Shop Pilot there, or email info@stageverify.com with the subject line StageVerify Founding Shop Pilot application.",
   },
 ] as const;
