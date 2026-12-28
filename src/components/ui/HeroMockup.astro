@@ -1,101 +1,168 @@
-<div
-  class="relative mx-auto w-full max-w-md rounded-2xl border border-white/15 bg-navy-light/90 shadow-2xl shadow-black/40 ring-1 ring-white/10 md:max-w-lg"
-  aria-hidden="true"
->
-  <div class="flex items-center justify-between border-b border-white/10 px-4 py-3 md:px-5">
-    <div>
-      <p class="text-[10px] font-semibold uppercase tracking-widest text-sv-cyan">Dispatcher view</p>
-      <p class="text-sm font-semibold text-white">Job readiness</p>
-    </div>
-    <div class="text-right">
-      <p class="text-[10px] text-gray-muted">Job #</p>
-      <p class="text-xs font-medium text-white/80">26-1042</p>
-    </div>
-  </div>
+---
+const jobs = [
+  {
+    title: "Heat Pump Retrofit",
+    status: "partial" as const,
+    orderLabel: "ORDER #",
+    orderValue: "ORD-10497",
+    po: "PO-73118",
+    staging: "G2",
+  },
+  {
+    title: "Rooftop Unit Replacement",
+    status: null as null | "partial" | "delivered",
+    orderLabel: "ORDER / INVOICE #",
+    orderValue: "INV-10482",
+    po: "PO-73104",
+    staging: "G1",
+  },
+  {
+    title: "Air Handler Install",
+    status: "delivered" as const,
+    orderLabel: "ORDER / INVOICE #",
+    orderValue: "INV-10506",
+    po: "PO-73127",
+    staging: "S1-A",
+  },
+];
+---
 
-  <div class="space-y-3 p-4 md:p-5">
-    <!-- Ready for Pickup -->
-    <div class="rounded-xl border border-emerald-500/25 bg-navy/70 p-3.5 ring-1 ring-emerald-500/10">
-      <div class="mb-2.5 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p class="text-[10px] font-medium uppercase tracking-wide text-gray-muted">PO #</p>
-          <p class="text-sm font-bold text-white">PO-45821</p>
-        </div>
-        <span class="rounded-md bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
-          Ready for Pickup
-        </span>
-      </div>
-      <div class="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
-        <div>
-          <p class="text-gray-muted">Vendor</p>
-          <p class="font-medium text-white/90">Johnstone Supply</p>
-        </div>
-        <div>
-          <p class="text-gray-muted">Job</p>
-          <p class="font-medium text-white/90">PF-Green Bay West</p>
-        </div>
-        <div class="col-span-2">
-          <p class="text-gray-muted">Assigned location</p>
-          <p class="font-medium text-sv-cyan">G2</p>
-        </div>
-        <div class="col-span-2">
-          <p class="text-gray-muted">Status</p>
-          <p class="font-medium text-white/90">Ready</p>
-        </div>
-      </div>
-    </div>
+<div class="relative mx-auto w-full max-w-md md:max-w-lg">
+  <p
+    class="mb-2 text-center text-[10px] font-semibold tracking-wide text-sv-cyan/90 sm:text-left"
+    data-testid="hero-vendor-mockup-caption"
+  >
+    Illustrative vendor view · Sample data
+  </p>
 
-    <!-- Partial / review -->
-    <div class="rounded-xl border border-amber-500/30 bg-navy/60 p-3.5">
-      <div class="mb-2.5 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p class="text-[10px] font-medium uppercase tracking-wide text-gray-muted">PO #</p>
-          <p class="text-sm font-bold text-white">PO-45822</p>
-        </div>
-        <span class="rounded-md bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300">
-          Partial
-        </span>
-      </div>
-      <div class="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
-        <div>
-          <p class="text-gray-muted">Vendor</p>
-          <p class="font-medium text-white/90">Allied Electric</p>
-        </div>
-        <div>
-          <p class="text-gray-muted">Assigned location</p>
-          <p class="font-medium text-sv-cyan">S1A</p>
-        </div>
-        <div class="col-span-2">
-          <p class="text-gray-muted">Status</p>
-          <p class="font-medium text-amber-200/90">Needs review</p>
-        </div>
-      </div>
-    </div>
+  <div
+    class="rounded-2xl border border-white/15 bg-navy-light/90 shadow-2xl shadow-black/40 ring-1 ring-white/10"
+    role="img"
+    aria-label="Illustrative vendor delivery job list with sample data — not a live screen."
+    data-testid="hero-vendor-mockup"
+  >
+    <header class="border-b border-white/10 px-4 py-3 md:px-5">
+      <p class="text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-muted">
+        SCANNED G1 · JOHNSTONE SUPPLY
+      </p>
+      <p class="mt-2 text-base font-bold leading-snug text-white md:text-lg">
+        JOHNSTONE SUPPLY DELIVERIES
+      </p>
+      <p class="mt-1 text-xs leading-relaxed text-white/75 md:text-sm">
+        Tap a job to review and complete delivery.
+      </p>
+    </header>
 
-    <!-- Delivered, not yet ready -->
-    <div class="rounded-xl border border-white/10 bg-navy/50 p-3.5">
-      <div class="mb-2.5 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p class="text-[10px] font-medium uppercase tracking-wide text-gray-muted">PO #</p>
-          <p class="text-sm font-bold text-white">PO-45823</p>
-        </div>
-        <span class="rounded-md bg-sv-blue/25 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sv-cyan">
-          Delivered
-        </span>
+    <div class="space-y-2.5 p-4 md:p-5">
+      <div
+        class="flex min-h-10 items-center rounded-xl border border-white/15 bg-navy/70 px-3.5 py-2.5 text-sm text-gray-muted ring-1 ring-emerald-400/25"
+        aria-hidden="true"
+        data-testid="hero-vendor-mockup-search"
+      >
+        Invoice, PO, or job name
       </div>
-      <div class="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
-        <div>
-          <p class="text-gray-muted">Vendor</p>
-          <p class="font-medium text-white/90">Pipe &amp; Valve Inc.</p>
-        </div>
-        <div>
-          <p class="text-gray-muted">Assigned location</p>
-          <p class="font-medium text-sv-cyan">G12</p>
-        </div>
-        <div class="col-span-2 border-t border-white/10 pt-2.5">
-          <p class="text-gray-muted">Status</p>
-          <p class="font-medium text-white/80">Drop-off confirmed · Not ready yet</p>
-        </div>
+
+      <div class="space-y-2.5" data-testid="hero-vendor-mockup-cards">
+        {
+          jobs.map((job) => (
+            <div
+              class:list={[
+                "overflow-hidden rounded-xl border border-white/10 p-3 text-white",
+                job.status === "delivered" && "bg-emerald-950/30",
+                job.status === "partial" && "bg-[#302044]/55",
+              ]}
+              data-testid="hero-vendor-job-card"
+              data-job-title={job.title}
+            >
+              <div
+                class="flex min-w-0 items-start justify-between gap-2"
+                data-testid="hero-vendor-job-heading"
+              >
+                <p
+                  class="min-w-0 flex-1 text-sm font-bold leading-snug text-white [overflow-wrap:anywhere]"
+                  data-testid="hero-vendor-job-title"
+                >
+                  {job.title}
+                </p>
+                {job.status === "partial" && (
+                  <span
+                    class="shrink-0 rounded-full border border-[#704792] bg-[#302044] px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide text-[#d8b4fe]"
+                    data-testid="hero-vendor-job-status"
+                    data-status="PARTIAL"
+                  >
+                    PARTIAL
+                  </span>
+                )}
+                {job.status === "delivered" && (
+                  <span
+                    class="shrink-0 rounded-full border border-emerald-300/55 bg-[#065f46] px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide text-emerald-50"
+                    data-testid="hero-vendor-job-status"
+                    data-status="DELIVERED"
+                  >
+                    DELIVERED
+                  </span>
+                )}
+              </div>
+
+              <dl
+                class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-white/10 pt-2"
+                data-testid="hero-vendor-job-meta"
+              >
+                <div class="min-w-0" data-testid="hero-vendor-job-order-field">
+                  <dt class="text-[10px] font-semibold uppercase tracking-wide text-gray-muted">
+                    {job.orderLabel}
+                  </dt>
+                  <dd class="mt-0.5 font-mono text-[13px] font-semibold leading-snug text-white/95 [overflow-wrap:anywhere]">
+                    {job.orderValue}
+                  </dd>
+                </div>
+                <div class="min-w-0" data-testid="hero-vendor-job-po-field">
+                  <dt class="text-[10px] font-semibold uppercase tracking-wide text-gray-muted">
+                    PO #
+                  </dt>
+                  <dd class="mt-0.5 font-mono text-[13px] font-semibold leading-snug text-white/95 [overflow-wrap:anywhere]">
+                    {job.po}
+                  </dd>
+                </div>
+              </dl>
+
+              <div
+                class="mt-2 flex min-w-0 items-center justify-between gap-2"
+                data-testid="hero-vendor-job-footer"
+              >
+                <div
+                  class="flex min-w-0 items-baseline gap-1.5 text-[11px] leading-snug"
+                  data-testid="hero-vendor-job-staging"
+                >
+                  <span class="shrink-0 font-semibold uppercase text-gray-muted">
+                    Staging
+                  </span>
+                  <span class="min-w-0 font-semibold text-white/90 [overflow-wrap:anywhere]">
+                    {job.staging}
+                  </span>
+                </div>
+                <span
+                  class="shrink-0 text-white/45"
+                  aria-hidden="true"
+                  data-testid="hero-vendor-job-chevron"
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </span>
+              </div>
+            </div>
+          ))
+        }
       </div>
     </div>
   </div>

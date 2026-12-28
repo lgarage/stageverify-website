@@ -1,27 +1,68 @@
 ---
 import SectionShell from "../ui/SectionShell.astro";
 import SectionHeader from "../ui/SectionHeader.astro";
-import { howItWorksSteps, sectionCopy } from "../../data/site";
+import { howItWorksSteps, sectionCopy, workflowRoles } from "../../data/site";
+
+const icons: Record<string, string> = {
+  office:
+    '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>',
+  delivery:
+    '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 16h4.01M8 7h.01M12 8h.01M16 7h.01M8 11h.01M12 12v4m-4 0h8"/></svg>',
+  dispatch:
+    '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>',
+  pickup:
+    '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>',
+};
 ---
 
-<SectionShell id="how-it-works" variant="steel">
+<SectionShell id="how-it-works" variant="steel" class="!py-12 md:!py-16">
   <SectionHeader
     eyebrow={sectionCopy.howItWorks.eyebrow}
     title={sectionCopy.howItWorks.title}
-    description={sectionCopy.howItWorks.intro}
   />
 
-  <ol class="mt-10 grid gap-4 sm:gap-5 md:mt-14 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+  <ol class="mt-7 grid gap-4 md:mt-9">
     {
       howItWorksSteps.map((item) => (
-        <li class="group relative flex flex-col rounded-2xl border border-sv-border-light bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6">
-          <span class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-sv-blue text-sm font-bold text-white shadow-sm">
-            {item.step}
-          </span>
-          <h3 class="text-base font-semibold text-navy">{item.title}</h3>
-          <p class="mt-2 flex-1 text-sm leading-relaxed text-gray-text">{item.description}</p>
+        <li class="rounded-xl border border-sv-border-light bg-white px-4 py-4 shadow-sm">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sv-blue text-xs font-bold text-white">
+                {item.step}
+              </span>
+              <span
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-steel/80 text-sv-blue"
+                set:html={icons[item.icon] ?? icons.office}
+              />
+            </div>
+            <div class="min-w-0 flex-1">
+              <h3 class="text-base font-semibold text-navy">{item.title}</h3>
+              <p class="mt-1.5 text-sm leading-relaxed text-gray-text">{item.description}</p>
+            </div>
+          </div>
         </li>
       ))
     }
   </ol>
+
+  <p class="mt-6 text-center text-sm font-medium text-navy md:text-base">
+    {sectionCopy.howItWorks.noAppNote}
+  </p>
+
+  <div class="mt-8 md:mt-10">
+    <p class="mb-3 text-sm font-semibold text-navy">Who does what</p>
+    <div class="grid gap-3 sm:grid-cols-3">
+      {
+        workflowRoles.map((item) => (
+          <div class="rounded-xl border border-sv-border-light bg-white/80 px-4 py-3">
+            <h3 class="text-sm font-semibold text-navy">{item.role}</h3>
+            <ul class="mt-1.5 list-disc space-y-1 pl-4 text-sm leading-snug text-gray-text">
+              {item.steps.map((step) => (
+                <li>{step}</li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+  </div>
 </SectionShell>

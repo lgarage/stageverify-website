@@ -1,0 +1,570 @@
+---
+import SectionShell from "../ui/SectionShell.astro";
+import SectionHeader from "../ui/SectionHeader.astro";
+import Button from "../ui/Button.astro";
+import { sectionCopy } from "../../data/site";
+import {
+  CALCULATOR_DEFAULTS,
+  DEFAULT_RECOVERY_PERCENT,
+  STAGEVERIFY_ANNUAL_RECURRING,
+  STAGEVERIFY_FIRST_YEAR_COST,
+  STAGEVERIFY_MONTHLY_PRICE,
+  STAGEVERIFY_SETUP_FEE,
+  calculateFullCalculatorResults,
+  formatCalculatorCurrency,
+  formatDurationMinutesSeconds,
+  formatHours,
+  formatMonthlyBreakEvenMessage,
+  getTechnicianBreakEvenSeconds,
+} from "../../utils/costCalculator.js";
+
+const initial = calculateFullCalculatorResults(
+  CALCULATOR_DEFAULTS,
+  DEFAULT_RECOVERY_PERCENT,
+);
+
+function techBreakEvenMessage(inputs, monthlyContext) {
+  const tech = getTechnicianBreakEvenSeconds(
+    inputs.technicians,
+    inputs.techWage,
+    inputs.techMinutesPerDay,
+  );
+  if (tech.state === "none") {
+    return "Enter technician count and hourly wage to see a technician-only monthly subscription target.";
+  }
+  if (tech.state === "exceeds_baseline") {
+    return "The entered technician time alone cannot cover the monthly subscription.";
+  }
+  return `Each technician would need to save about ${formatDurationMinutesSeconds(tech.totalSeconds)} per workday to cover the monthly subscription, without counting office savings.`;
+}
+
+const breakEvenInitial = formatMonthlyBreakEvenMessage(initial.monthlyTotal);
+const techBreakEvenInitial = techBreakEvenMessage(CALCULATOR_DEFAULTS, initial);
+
+const techFields = [
+  {
+    id: "calc-technicians",
+    name: "technicians",
+    label: "Number of technicians",
+    value: CALCULATOR_DEFAULTS.technicians,
+    step: "1",
+  },
+  {
+    id: "calc-tech-wage",
+    name: "techWage",
+    label: "Technician hourly wage",
+    value: CALCULATOR_DEFAULTS.techWage,
+    step: "0.01",
+    prefix: "$",
+  },
+  {
+    id: "calc-tech-minutes",
+    name: "techMinutesPerDay",
+    label: "Minutes looking for materials per technician per workday",
+    value: CALCULATOR_DEFAULTS.techMinutesPerDay,
+    step: "0.5",
+  },
+] as const;
+
+const supportRoles = [
+  {
+    legend: "Office / admin",
+    wage: {
+      id: "calc-office-wage",
+      name: "officeWage",
+      label: "Hourly wage",
+      value: CALCULATOR_DEFAULTS.officeWage,
+      step: "0.01",
+    },
+    minutes: {
+      id: "calc-office-minutes",
+      name: "officeMinutesPerWeek",
+      label: "Total minutes receiving or sorting deliveries per week",
+      value: CALCULATOR_DEFAULTS.officeMinutesPerWeek,
+      step: "1",
+    },
+  },
+  {
+    legend: "Dispatcher",
+    wage: {
+      id: "calc-dispatcher-wage",
+      name: "dispatcherWage",
+      label: "Hourly wage",
+      value: CALCULATOR_DEFAULTS.dispatcherWage,
+      step: "0.01",
+    },
+    minutes: {
+      id: "calc-dispatcher-minutes",
+      name: "dispatcherMinutesPerWeek",
+      label: "Total minutes checking or coordinating material per week",
+      value: CALCULATOR_DEFAULTS.dispatcherMinutesPerWeek,
+      step: "1",
+    },
+  },
+  {
+    legend: "Manager / shop manager",
+    wage: {
+      id: "calc-manager-wage",
+      name: "managerWage",
+      label: "Hourly wage",
+      value: CALCULATOR_DEFAULTS.managerWage,
+      step: "0.01",
+    },
+    minutes: {
+      id: "calc-manager-minutes",
+      name: "managerMinutesPerWeek",
+      label: "Total minutes receiving, checking, or sorting per week",
+      value: CALCULATOR_DEFAULTS.managerMinutesPerWeek,
+      step: "1",
+    },
+  },
+] as const;
+
+const inputClass =
+  "block w-full min-w-0 max-w-full scroll-mt-[var(--sv-anchor-offset,4.75rem)] rounded-lg border border-sv-border-light bg-white py-2.5 text-base text-navy shadow-sm focus:border-sv-blue focus:outline-none focus:ring-2 focus:ring-sv-blue/30 invalid:border-red-500 invalid:ring-red-500/20";
+
+const calculatorDisclaimer = `${sectionCopy.costCalculator.disclaimer} ${sectionCopy.costCalculator.disclaimerExclusions}`;
+---
+
+<SectionShell id="cost-calculator" variant="steel" class="!py-12 md:!py-16 bg-steel/70">
+  <SectionHeader
+    eyebrow={sectionCopy.costCalculator.eyebrow}
+    title={sectionCopy.costCalculator.title}
+    description={sectionCopy.costCalculator.intro}
+  />
+
+  <form
+    id="cost-calculator-form"
+    class="mx-auto mt-8 grid max-w-6xl gap-5 lg:grid-cols-12 lg:gap-8"
+    novalidate
+  >
+    <div class="min-w-0 space-y-3 lg:col-span-7">
+      <fieldset class="min-w-0 rounded-xl border border-sv-border-light bg-white p-3 sm:p-4">
+        <legend class="px-1 text-sm font-semibold text-navy">Technicians</legend>
+        <div class="mt-2 grid gap-3 md:grid-cols-3">
+          {
+            techFields.map((field) => (
+              <div class="min-w-0">
+                <label for={field.id} class="block text-xs font-medium leading-snug text-navy">
+                  {field.label}
+                </label>
+                <div class="relative mt-1.5 min-w-0 max-w-full">
+                  {"prefix" in field && field.prefix ? (
+                    <span class="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-sm text-gray-muted" aria-hidden="true">
+                      {field.prefix}
+                    </span>
+                  ) : null}
+                  <input
+                    id={field.id}
+                    name={field.name}
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    step={field.step}
+                    value={field.value}
+                    class:list={[inputClass, "prefix" in field && field.prefix ? "pl-6 pr-2.5" : "px-2.5"]}
+                    data-calc-input
+                  />
+                </div>
+                <p class="mt-1 hidden text-xs text-red-700" data-calc-error={field.name} role="alert" />
+              </div>
+            ))
+          }
+        </div>
+      </fieldset>
+
+      <p class="text-xs leading-relaxed text-gray-text">
+        {sectionCopy.costCalculator.roleOverlapNote}
+      </p>
+
+      <div class="grid gap-3">
+        {
+          supportRoles.map((role) => (
+            <fieldset class="min-w-0 rounded-xl border border-sv-border-light bg-white p-3 sm:p-4">
+              <legend class="px-1 text-sm font-semibold text-navy">{role.legend}</legend>
+              <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                <div class="min-w-0">
+                  <label for={role.wage.id} class="block text-xs font-medium leading-snug text-navy">
+                    {role.wage.label}
+                  </label>
+                  <div class="relative mt-1.5 min-w-0 max-w-full">
+                    <span class="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-sm text-gray-muted" aria-hidden="true">$</span>
+                    <input
+                      id={role.wage.id}
+                      name={role.wage.name}
+                      type="number"
+                      inputmode="decimal"
+                      min="0"
+                      step={role.wage.step}
+                      value={role.wage.value}
+                      class={`${inputClass} pl-6 pr-2.5`}
+                      data-calc-input
+                    />
+                  </div>
+                  <p class="mt-1 hidden text-xs text-red-700" data-calc-error={role.wage.name} role="alert" />
+                </div>
+                <div class="min-w-0">
+                  <label for={role.minutes.id} class="block text-xs font-medium leading-snug text-navy">
+                    {role.minutes.label}
+                  </label>
+                  <div class="mt-1.5 min-w-0 max-w-full">
+                    <input
+                      id={role.minutes.id}
+                      name={role.minutes.name}
+                      type="number"
+                      inputmode="decimal"
+                      min="0"
+                      step={role.minutes.step}
+                      value={role.minutes.value}
+                      class={`${inputClass} px-2.5`}
+                      data-calc-input
+                    />
+                  </div>
+                  <p class="mt-1 hidden text-xs text-red-700" data-calc-error={role.minutes.name} role="alert" />
+                </div>
+              </div>
+            </fieldset>
+          ))
+        }
+      </div>
+
+      <fieldset class="min-w-0 rounded-xl border border-sv-border-light bg-white p-3 sm:p-4">
+        <legend class="px-1 text-sm font-semibold text-navy">
+          {sectionCopy.costCalculator.recoveryScenarioLabel}
+        </legend>
+        <p class="mt-1 text-xs leading-relaxed text-gray-text">
+          {sectionCopy.costCalculator.recoveryScenarioHelp}
+        </p>
+        <div class="mt-3">
+          <label for="calc-recovery-percent" class="flex items-center justify-between gap-2 text-xs font-medium text-navy">
+            <span>Example recovery share</span>
+            <span class="tabular-nums text-sv-blue" data-calc-out="recoveryPercentLabel">{DEFAULT_RECOVERY_PERCENT}%</span>
+          </label>
+          <input
+            id="calc-recovery-percent"
+            name="recoveryPercent"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={DEFAULT_RECOVERY_PERCENT}
+            class="mt-2 w-full accent-sv-blue"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={DEFAULT_RECOVERY_PERCENT}
+            data-calc-recovery
+          />
+        </div>
+      </fieldset>
+
+      <button
+        type="button"
+        id="calc-reset"
+        class="rounded-lg border border-sv-border-light bg-white px-4 py-2.5 text-sm font-semibold text-navy shadow-sm hover:bg-steel/40 focus:outline-none focus:ring-2 focus:ring-sv-blue/30"
+      >
+        {sectionCopy.costCalculator.resetLabel}
+      </button>
+    </div>
+
+    <div class="min-w-0 lg:col-span-5">
+      <div
+        class="rounded-xl border border-sv-border-light bg-white p-4 shadow-md lg:sticky lg:top-[var(--sv-anchor-offset,5.5rem)]"
+        data-calc-results
+      >
+        <p class="hidden text-xs font-medium text-amber-800" data-calc-stale-banner role="status">
+          {sectionCopy.costCalculator.staleResultsNote}
+        </p>
+
+        <div class="space-y-4">
+          <div data-calc-group="labor-summary">
+            <h3 class="text-sm font-semibold text-navy">Your entered labor</h3>
+            <dl class="mt-2 space-y-2">
+              <div class="flex items-start justify-between gap-3 border-b border-sv-border-light/80 pb-2">
+                <dt class="text-xs text-gray-text">Estimated monthly labor hours</dt>
+                <dd class="shrink-0 text-right text-xs font-semibold tabular-nums text-navy" data-calc-out="monthlyLaborHours">
+                  {formatHours(initial.monthlyLaborHours)}
+                </dd>
+              </div>
+              <div class="flex items-start justify-between gap-3 pt-1">
+                <dt class="text-sm font-semibold text-navy">Estimated monthly labor cost</dt>
+                <dd class="shrink-0 text-right text-lg font-bold tabular-nums text-navy" data-calc-out="monthlyTotal">
+                  {formatCalculatorCurrency(initial.monthlyTotal)}
+                </dd>
+              </div>
+              <div class="flex items-start justify-between gap-3">
+                <dt class="text-sm font-semibold text-navy">Estimated annual labor cost</dt>
+                <dd class="shrink-0 text-right text-base font-bold tabular-nums text-navy" data-calc-out="annualTotal">
+                  {formatCalculatorCurrency(initial.annualTotal)}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div data-calc-group="stageverify-cost">
+            <h3 class="text-sm font-semibold text-navy">StageVerify cost (standard)</h3>
+            <p class="mt-1 text-xs text-gray-text">One shop location, up to 15 staging spots</p>
+            <dl class="mt-2 space-y-2 text-xs">
+              <div class="flex justify-between gap-3">
+                <dt class="text-gray-text">StageVerify monthly subscription</dt>
+                <dd class="font-semibold tabular-nums text-navy">{formatCalculatorCurrency(STAGEVERIFY_MONTHLY_PRICE)}/month</dd>
+              </div>
+              <div class="flex justify-between gap-3">
+                <dt class="text-gray-text">Annual recurring subscription</dt>
+                <dd class="font-semibold tabular-nums text-navy">{formatCalculatorCurrency(STAGEVERIFY_ANNUAL_RECURRING)}/year</dd>
+              </div>
+              <div class="flex justify-between gap-3">
+                <dt class="text-gray-text">{sectionCopy.pricing.setupCalculatorLabel}</dt>
+                <dd class="font-semibold tabular-nums text-navy">{formatCalculatorCurrency(STAGEVERIFY_SETUP_FEE)}</dd>
+              </div>
+              <div class="flex justify-between gap-3 border-t border-sv-border-light/80 pt-2">
+                <dt class="font-semibold text-navy">StageVerify standard first-year cost</dt>
+                <dd class="font-bold tabular-nums text-navy" data-calc-out="firstYearCost">
+                  {formatCalculatorCurrency(STAGEVERIFY_FIRST_YEAR_COST)}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div data-calc-group="break-even" data-calc-break-even>
+            <h3 class="text-sm font-semibold text-navy">Monthly subscription break-even</h3>
+            <p class="mt-1 text-xs text-gray-muted">Excludes setup fee</p>
+            <p class="mt-2 text-sm leading-relaxed text-gray-text" data-calc-out="breakEvenMessage">
+              {breakEvenInitial}
+            </p>
+            <p class="mt-2 text-sm leading-relaxed text-gray-text" data-calc-out="techBreakEvenMessage">
+              {techBreakEvenInitial}
+            </p>
+          </div>
+
+          <div data-calc-group="recovery-scenario">
+            <h3 class="text-sm font-semibold text-navy">{sectionCopy.costCalculator.recoveryScenarioLabel}</h3>
+            <dl class="mt-2 space-y-2 text-xs sm:text-sm">
+              <div class="flex justify-between gap-3">
+                <dt class="text-gray-text">Monthly labor value recovered</dt>
+                <dd class="font-semibold tabular-nums text-navy" data-calc-out="monthlyLaborValueRecovered">
+                  {formatCalculatorCurrency(initial.recovery.monthlyLaborValueRecovered)}
+                </dd>
+              </div>
+              <div class="flex justify-between gap-3">
+                <dt class="text-gray-text">Monthly net after subscription</dt>
+                <dd class="font-semibold tabular-nums text-emerald-700" data-calc-out="monthlyNetAfterSubscription" data-calc-signed>
+                  {formatCalculatorCurrency(initial.recovery.monthlyNetAfterSubscription)}
+                </dd>
+              </div>
+              <div class="flex justify-between gap-3">
+                <dt class="text-gray-text">Annual net after subscription</dt>
+                <dd class="font-semibold tabular-nums text-emerald-700" data-calc-out="annualNetAfterSubscription" data-calc-signed>
+                  {formatCalculatorCurrency(initial.recovery.annualNetAfterSubscription)}
+                </dd>
+              </div>
+              <div class="flex justify-between gap-3">
+                <dt class="text-gray-text">First-year net after standard setup</dt>
+                <dd class="font-semibold tabular-nums text-emerald-700" data-calc-out="firstYearNetAfterStandardSetup" data-calc-signed>
+                  {formatCalculatorCurrency(initial.recovery.firstYearNetAfterStandardSetup)}
+                </dd>
+              </div>
+            </dl>
+            <p class="mt-2 text-xs leading-relaxed text-gray-text">
+              {sectionCopy.costCalculator.recoveryModelNote}
+            </p>
+          </div>
+        </div>
+
+        <p class="mt-4 text-xs leading-relaxed text-gray-text" data-calc-disclaimer>
+          {calculatorDisclaimer}
+        </p>
+
+        <div class="mt-6">
+          <Button
+            href="#demo-pilot"
+            variant="primary"
+            size="lg"
+            class="w-full justify-center"
+            data-pilot-cta
+          >
+            {sectionCopy.costCalculator.pilotCta}
+          </Button>
+        </div>
+      </div>
+    </div>
+  </form>
+</SectionShell>
+
+<script>
+  import {
+    CALCULATOR_DEFAULTS,
+    DEFAULT_RECOVERY_PERCENT,
+    STAGEVERIFY_FIRST_YEAR_COST,
+    calculateFullCalculatorResults,
+    formatCalculatorCurrency,
+    formatDurationMinutesSeconds,
+    formatHours,
+    formatMonthlyBreakEvenMessage,
+    getTechnicianBreakEvenSeconds,
+    parseCalculatorInputs,
+  } from "../../utils/costCalculator.js";
+
+  const form = document.getElementById("cost-calculator-form");
+  const resetBtn = document.getElementById("calc-reset");
+  const recoveryInput = document.getElementById("calc-recovery-percent");
+  const staleBanner = document.querySelector("[data-calc-stale-banner]");
+
+  /** @type {Partial<typeof CALCULATOR_DEFAULTS> | null} */
+  let lastValidValues = { ...CALCULATOR_DEFAULTS };
+  let lastValidRecovery = DEFAULT_RECOVERY_PERCENT;
+
+  function techBreakEvenMessage(values) {
+    const tech = getTechnicianBreakEvenSeconds(
+      values.technicians ?? 0,
+      values.techWage ?? 0,
+      values.techMinutesPerDay ?? 0,
+    );
+    if (tech.state === "none") {
+      return "Enter technician count and hourly wage to see a technician-only monthly subscription target.";
+    }
+    if (tech.state === "exceeds_baseline") {
+      return "The entered technician time alone cannot cover the monthly subscription.";
+    }
+    return `Each technician would need to save about ${formatDurationMinutesSeconds(tech.totalSeconds)} per workday to cover the monthly subscription, without counting office savings.`;
+  }
+
+  function applySignedStyle(el, value) {
+    if (!(el instanceof HTMLElement)) return;
+    el.classList.remove("text-emerald-700", "text-red-700", "text-navy");
+    if (value > 0) el.classList.add("text-emerald-700");
+    else if (value < 0) el.classList.add("text-red-700");
+    else el.classList.add("text-navy");
+  const abs = Object.is(value, -0) ? 0 : value;
+    if (abs === 0) {
+      el.textContent = formatCalculatorCurrency(0);
+      return;
+    }
+    const formatted = formatCalculatorCurrency(Math.abs(abs));
+    el.textContent = abs < 0 ? `-${formatted}` : formatted;
+  }
+
+  function renderResults(result) {
+    const map = {
+      monthlyLaborHours: formatHours(result.monthlyLaborHours),
+      monthlyTotal: formatCalculatorCurrency(result.monthlyTotal),
+      annualTotal: formatCalculatorCurrency(result.annualTotal),
+      firstYearCost: formatCalculatorCurrency(STAGEVERIFY_FIRST_YEAR_COST),
+      monthlyLaborValueRecovered: formatCalculatorCurrency(
+        result.recovery.monthlyLaborValueRecovered,
+      ),
+    };
+
+    form?.querySelectorAll("[data-calc-out]").forEach((node) => {
+      const key = node.getAttribute("data-calc-out");
+      if (!key) return;
+      if (key === "recoveryPercentLabel") {
+        node.textContent = `${result.recovery.recoveryPercent}%`;
+        return;
+      }
+      if (key === "breakEvenMessage") {
+        node.textContent = formatMonthlyBreakEvenMessage(result.monthlyTotal);
+        return;
+      }
+      if (key === "techBreakEvenMessage") {
+        node.textContent = techBreakEvenMessage(lastValidValues ?? {});
+        return;
+      }
+      if (node.hasAttribute("data-calc-signed")) {
+        const valKey = key;
+        const val = result.recovery[valKey];
+        applySignedStyle(node, val);
+        return;
+      }
+      if (key in map) {
+        node.textContent = map[key];
+      }
+    });
+
+    if (recoveryInput instanceof HTMLInputElement) {
+      recoveryInput.setAttribute("aria-valuenow", String(result.recovery.recoveryPercent));
+    }
+  }
+
+  function readRaw() {
+    if (!(form instanceof HTMLFormElement)) return {};
+    const data = new FormData(form);
+    /** @type {Record<string, unknown>} */
+    const raw = {};
+    for (const [key, val] of data.entries()) {
+      if (key === "recoveryPercent") continue;
+      raw[key] = val;
+    }
+    return raw;
+  }
+
+  function updateValidationUI(parsed) {
+    form?.querySelectorAll("[data-calc-input]").forEach((input) => {
+      if (!(input instanceof HTMLInputElement)) return;
+      const name = input.name;
+      const field = parsed.fields[name];
+      const err = form?.querySelector(`[data-calc-error="${name}"]`);
+      if (!field || field.valid) {
+        input.setCustomValidity("");
+        input.removeAttribute("aria-invalid");
+        if (err instanceof HTMLElement) {
+          err.textContent = "";
+          err.classList.add("hidden");
+        }
+      } else {
+        input.setCustomValidity(field.message ?? "Invalid");
+        input.setAttribute("aria-invalid", "true");
+        if (err instanceof HTMLElement) {
+          err.textContent = field.message ?? "";
+          err.classList.remove("hidden");
+        }
+      }
+    });
+  }
+
+  function render() {
+    const raw = readRaw();
+    const parsed = parseCalculatorInputs(raw);
+    updateValidationUI(parsed);
+
+    const recovery =
+      recoveryInput instanceof HTMLInputElement
+        ? Number(recoveryInput.value)
+        : lastValidRecovery;
+
+    if (parsed.allValid) {
+      lastValidValues = { ...parsed.values };
+      lastValidRecovery = recovery;
+      staleBanner?.classList.add("hidden");
+      const result = calculateFullCalculatorResults(parsed.values, recovery);
+      renderResults(result);
+    } else if (lastValidValues) {
+      staleBanner?.classList.remove("hidden");
+      const result = calculateFullCalculatorResults(lastValidValues, lastValidRecovery);
+      renderResults(result);
+    }
+  }
+
+  if (form instanceof HTMLFormElement) {
+    form.addEventListener("input", render);
+    form.addEventListener("change", render);
+  }
+  recoveryInput?.addEventListener("input", render);
+
+  resetBtn?.addEventListener("click", () => {
+    if (!(form instanceof HTMLFormElement)) return;
+    form.querySelectorAll("[data-calc-input]").forEach((input) => {
+      if (!(input instanceof HTMLInputElement)) return;
+      const name = input.name;
+      if (name in CALCULATOR_DEFAULTS) {
+        input.value = String(CALCULATOR_DEFAULTS[name]);
+      }
+    });
+    if (recoveryInput instanceof HTMLInputElement) {
+      recoveryInput.value = String(DEFAULT_RECOVERY_PERCENT);
+    }
+    lastValidValues = { ...CALCULATOR_DEFAULTS };
+    lastValidRecovery = DEFAULT_RECOVERY_PERCENT;
+    staleBanner?.classList.add("hidden");
+    render();
+  });
+</script>

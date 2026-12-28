@@ -1,0 +1,41 @@
+---
+import SectionShell from "../ui/SectionShell.astro";
+import SectionHeader from "../ui/SectionHeader.astro";
+import { sectionCopy, shopWorkload } from "../../data/site";
+---
+
+<SectionShell id="shop-workload" variant="steel" class="!py-12 md:!py-16">
+  <SectionHeader
+    eyebrow={sectionCopy.shopWorkload.eyebrow}
+    title={sectionCopy.shopWorkload.title}
+    description={sectionCopy.shopWorkload.intro}
+  />
+
+  <ul class="mx-auto mt-7 grid max-w-4xl gap-4 md:mt-9 sm:grid-cols-2">
+    {
+      shopWorkload.roles.map((item) => (
+        <li class="rounded-xl border border-sv-border-light bg-white p-4 shadow-sm">
+          <h3 class="text-sm font-semibold text-navy">{item.role}</h3>
+          <ul class="mt-2 space-y-1.5 text-sm leading-snug text-gray-text">
+            {item.bullets.map((bullet) => (
+              <li class="flex gap-2">
+                <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-sv-blue" aria-hidden="true" />
+                <span>{bullet}</span>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div
+    class="mx-auto mt-6 flex max-w-4xl flex-col gap-2 rounded-xl border border-sv-border-light bg-white/70 px-4 py-3 text-left text-sm leading-relaxed text-gray-text"
+    data-shop-workload-notes
+  >
+    <p class="font-semibold text-navy">{shopWorkload.integrationTitle}</p>
+    <p>{shopWorkload.integrationNote}</p>
+    <p>{shopWorkload.missedCheckInNote}</p>
+    <p class="font-medium text-navy">{shopWorkload.honestClose}</p>
+  </div>
+</SectionShell>
